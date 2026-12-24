@@ -7,7 +7,7 @@ Make short films from clips, photos and stop-motion shots. A film is a row of ca
 - **Cards** – video, photo, stop motion or title; trim to the exact frame, split, reorder, change the speed or type how long a shot should last. Portrait, landscape and square.
 - **Pictures over a clip** – lay pictures over a clip while its sound keeps running.
 - **Stop motion** – shoot frame by frame with the previous frame showing through, fixed focus and exposure, own time per frame, insert, duplicate, delete, keep shooting later.
-- **Music** – composed on the phone in 11 styles, to the length of the film. Two curves set how intense and how happy it is; cuts can land on the beat.
+- **Music** – composed on the phone in 11 styles, to the length of the film. Two curves set how intense and how happy it is; cuts can land on the beat. Eight Christmas carols with public domain tunes are arranged the same way.
 - **Effects** – more than 20 for texts, cards and the whole film, ready-made combinations, filters, 16 synthesised sounds. Effects can follow the drum.
 - **Text** – 12 fonts, shapes, entrances, stickers (also straight from [Sdigga](https://github.com/Kaiec-Games/sdigga)).
 - **Voice and captions** – record over the whole film or for one card; type captions or let the phone's own speech recognition write them, only after the user agrees.
@@ -44,7 +44,7 @@ How things work inside, and the rules behind them, is in [AGENTS.md](AGENTS.md).
 
 ## Third-party licenses
 
-The ⓘ button on the start page lists all fonts and libraries with their license texts (`lizenzen/`, `ui/AboutScreen.kt`). There are no recorded sounds or samples: music and effects are computed.
+The ⓘ button on the start page lists all fonts and libraries with their license texts (`lizenzen/`, `ui/AboutScreen.kt`). There are no recorded sounds or samples: music and effects are computed. The tunes of the carols are in the public domain (sources in `music/Carols.kt`), the arrangements are our own.
 
 ## License
 

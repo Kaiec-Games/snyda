@@ -20,7 +20,7 @@ Pick clips and photos or film right in the app. Trim to the exact frame, split, 
 Shoot frame by frame, with the previous frame showing through. Focus and exposure stay fixed so nothing flickers. Give single frames their own time, insert, duplicate or delete them, and keep shooting later. The volume keys take a frame too.
 
 🎵 MUSIC THAT FOLLOWS YOU
-Choose one of 11 styles and draw how intense and how happy the music should be. Snyda composes it on your phone, to the length of your film, and cuts can land on the beat.
+Choose one of 11 styles and draw how intense and how happy the music should be. Snyda composes it on your phone, to the length of your film, and cuts can land on the beat. For Christmas there are eight well-known carols, which always end together with your film.
 
 ✨ EFFECTS, TEXT AND SOUNDS
 More than 20 effects from glow to old film, video tape and glitch, colour filters, moving text in 12 fonts, shapes and 16 sound effects. Everything sits in a drawer you can browse, and effects can follow the drums.
@@ -54,7 +54,7 @@ Wähle Clips und Fotos aus oder filme direkt in der App. Kürze bildgenau, teile
 Nimm Bild für Bild auf, das vorherige scheint durch. Schärfe und Belichtung bleiben fest, damit nichts flackert. Gib einzelnen Bildern eine eigene Zeit, füge welche ein, dupliziere oder lösche sie, und dreh später weiter. Auch die Lautstärketasten lösen aus.
 
 🎵 MUSIK, DIE SICH NACH DIR RICHTET
-Wähle einen von 11 Stilen und zeichne ein, wie intensiv und wie fröhlich die Musik sein soll. Snyda komponiert sie auf deinem Handy, passend zur Länge deines Films, und Schnitte können auf den Takt fallen.
+Wähle einen von 11 Stilen und zeichne ein, wie intensiv und wie fröhlich die Musik sein soll. Snyda komponiert sie auf deinem Handy, passend zur Länge deines Films, und Schnitte können auf den Takt fallen. Für Weihnachten gibt es acht bekannte Lieder, von „O du fröhliche“ bis „Jingle Bells“, die immer genau mit deinem Film enden.
 
 ✨ EFFEKTE, TEXT UND GERÄUSCHE
 Über 20 Effekte von Leuchten bis alter Film, Videoband und Bildstörung, dazu Farbfilter, bewegter Text in 12 Schriften, Formen und 16 Geräusche. Alles liegt in einer Schublade zum Stöbern, und Effekte können dem Schlagzeug folgen.
