@@ -14,7 +14,7 @@ Rules the code depends on:
 - **Preview = export.** Both use the same code, and every effect is a function of film time.
 - **Everything taken in the app ends up in the gallery**, discarded shots included.
 - **Flashes at most every 350 ms** (three per second is the limit for people with epilepsy), even if a template asks for more.
-- **No brand names and no references to other products** in the interface, texts, code, comments, templates or commit messages. Exceptions: license credits, technical identifiers, and naming the provider where users give consent or read about privacy.
+- **Do not name other apps as models or for comparison** in the interface, texts, code, comments, templates or commit messages. Other names are fine where they are needed to explain something.
 - **No third-party material without a clear license.** Music and sounds are computed, test pictures come from `store/demo/media`.
 - Plain wording: no puns, slogans or mascot.
 
