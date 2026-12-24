@@ -314,6 +314,17 @@
     <string name="with_funk">Bläser, Slap-Bass, Orgel</string>
     <string name="with_trap">Tiefer Bass, Glocken, Hi-Hats</string>
     <string name="with_hero">Streicher, Blech, Trommeln</string>
+    <string name="music_christmas">Weihnachten</string>
+    <string name="mood_o_du_froehliche">O du fröhliche</string>
+    <string name="mood_silent_night">Stille Nacht</string>
+    <string name="mood_leise_rieselt">Leise rieselt der Schnee</string>
+    <string name="mood_o_tannenbaum">O Tannenbaum</string>
+    <string name="mood_ihr_kinderlein">Ihr Kinderlein, kommet</string>
+    <string name="mood_joy_to_the_world">Joy to the World</string>
+    <string name="mood_jingle_bells">Jingle Bells</string>
+    <string name="mood_merry_christmas">We Wish You a Merry Christmas</string>
+    <string name="with_carol_calm">Harfe, Streicher, Chor</string>
+    <string name="with_carol_bright">Schellen, Streicher, Chor</string>
     <string name="ease_linear">Gleichmäßig</string>
     <string name="ease_soft">Sanft</string>
     <string name="ease_smooth">Weich</string>

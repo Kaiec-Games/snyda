@@ -314,6 +314,17 @@
     <string name="with_funk">Brass, slap bass, organ</string>
     <string name="with_trap">Deep bass, bells, hi-hats</string>
     <string name="with_hero">Strings, brass, drums</string>
+    <string name="music_christmas">Christmas</string>
+    <string name="mood_o_du_froehliche">O How Joyfully</string>
+    <string name="mood_silent_night">Silent Night</string>
+    <string name="mood_leise_rieselt">Softly Falls the Snow</string>
+    <string name="mood_o_tannenbaum">O Christmas Tree</string>
+    <string name="mood_ihr_kinderlein">O Come, Little Children</string>
+    <string name="mood_joy_to_the_world">Joy to the World</string>
+    <string name="mood_jingle_bells">Jingle Bells</string>
+    <string name="mood_merry_christmas">We Wish You a Merry Christmas</string>
+    <string name="with_carol_calm">Harp, strings, choir</string>
+    <string name="with_carol_bright">Sleigh bells, strings</string>
     <string name="ease_linear">Even</string>
     <string name="ease_soft">Soft</string>
     <string name="ease_smooth">Smooth</string>

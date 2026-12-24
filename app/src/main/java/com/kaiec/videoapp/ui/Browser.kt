@@ -266,13 +266,18 @@ internal fun FontBrowser(l: Layer, onPick: (Style) -> Unit, onBack: () -> Unit) 
 internal val Mood.label get() = when (this) {
     Mood.LOFI -> R.string.mood_lofi; Mood.SUMMER -> R.string.mood_summer; Mood.WIDE -> R.string.mood_wide; Mood.PIXEL -> R.string.mood_pixel; Mood.CAMPFIRE -> R.string.mood_campfire; Mood.CAFE -> R.string.mood_cafe
     Mood.DREAM -> R.string.mood_dream; Mood.CLUB -> R.string.mood_club; Mood.FUNK -> R.string.mood_funk; Mood.TRAP -> R.string.mood_trap; Mood.HERO -> R.string.mood_hero
+    Mood.O_DU_FROEHLICHE -> R.string.mood_o_du_froehliche; Mood.SILENT_NIGHT -> R.string.mood_silent_night; Mood.LEISE_RIESELT -> R.string.mood_leise_rieselt; Mood.O_TANNENBAUM -> R.string.mood_o_tannenbaum
+    Mood.IHR_KINDERLEIN -> R.string.mood_ihr_kinderlein; Mood.JOY_TO_THE_WORLD -> R.string.mood_joy_to_the_world; Mood.JINGLE_BELLS -> R.string.mood_jingle_bells; Mood.MERRY_CHRISTMAS -> R.string.mood_merry_christmas
 }
 private val Mood.sound get() = when (this) {
     Mood.LOFI -> R.string.with_lofi; Mood.SUMMER -> R.string.with_summer; Mood.WIDE -> R.string.with_wide; Mood.PIXEL -> R.string.with_pixel; Mood.CAMPFIRE -> R.string.with_campfire; Mood.CAFE -> R.string.with_cafe
     Mood.DREAM -> R.string.with_dream; Mood.CLUB -> R.string.with_club; Mood.FUNK -> R.string.with_funk; Mood.TRAP -> R.string.with_trap; Mood.HERO -> R.string.with_hero
+    Mood.O_DU_FROEHLICHE, Mood.SILENT_NIGHT, Mood.LEISE_RIESELT, Mood.O_TANNENBAUM -> R.string.with_carol_calm
+    Mood.IHR_KINDERLEIN, Mood.JOY_TO_THE_WORLD, Mood.JINGLE_BELLS, Mood.MERRY_CHRISTMAS -> R.string.with_carol_bright
 }
 private val Mood.emoji get() = when (this) {
     Mood.LOFI -> "🌙"; Mood.SUMMER -> "🌞"; Mood.WIDE -> "🏔️"; Mood.PIXEL -> "👾"; Mood.CAMPFIRE -> "🔥"; Mood.CAFE -> "☕"; Mood.DREAM -> "🫧"; Mood.CLUB -> "🪩"; Mood.FUNK -> "🕺"; Mood.TRAP -> "🧢"; Mood.HERO -> "🦸"
+    Mood.O_DU_FROEHLICHE -> "✨"; Mood.SILENT_NIGHT -> "🌟"; Mood.LEISE_RIESELT -> "❄️"; Mood.O_TANNENBAUM -> "🎄"; Mood.IHR_KINDERLEIN -> "🐑"; Mood.JOY_TO_THE_WORLD -> "🎺"; Mood.JINGLE_BELLS -> "🔔"; Mood.MERRY_CHRISTMAS -> "🎁"
 }
 
 private enum class MusicGroup(val label: Int, val moods: List<Mood>) {
@@ -281,6 +286,7 @@ private enum class MusicGroup(val label: Int, val moods: List<Mood>) {
     HAPPY(R.string.music_happy, listOf(Mood.SUMMER, Mood.CAMPFIRE, Mood.FUNK, Mood.PIXEL)),
     DRIVING(R.string.music_driving, listOf(Mood.CLUB, Mood.TRAP, Mood.FUNK, Mood.PIXEL)),
     BIG(R.string.music_big, listOf(Mood.WIDE, Mood.HERO, Mood.DREAM)),
+    CHRISTMAS(R.string.music_christmas, listOf(Mood.O_DU_FROEHLICHE, Mood.SILENT_NIGHT, Mood.LEISE_RIESELT, Mood.O_TANNENBAUM, Mood.IHR_KINDERLEIN, Mood.JOY_TO_THE_WORLD, Mood.JINGLE_BELLS, Mood.MERRY_CHRISTMAS)),
 }
 
 @Composable
@@ -305,6 +311,6 @@ private fun MusicTile(emoji: String, name: String, with: String, on: Boolean, on
     val shape = RoundedCornerShape(16.dp)
     Row(Modifier.bouncyClick(onClick = onTap).fillMaxWidth().height(66.dp).clip(shape).background(Skin.Surface2).border(2.5.dp, if (on) Skin.brandWide else SolidColor(Color.Transparent), shape).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(emoji, fontSize = 22.sp)
-        Column { Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1); if (with.isNotEmpty()) Text(with, color = Skin.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start) }
+        Column { Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis); if (with.isNotEmpty()) Text(with, color = Skin.Muted, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start) }
     }
 }

@@ -10,13 +10,16 @@ import kotlin.math.roundToInt
 import kotlin.math.tanh
 import kotlin.random.Random
 
-enum class Mood(val bpm: Double) {
+/** A style of our own, or a carol with a fixed tune ([song]). */
+enum class Mood(val bpm: Double, internal val song: Song? = null) {
     LOFI(78.0), SUMMER(116.0), WIDE(84.0), PIXEL(132.0),
     CAMPFIRE(96.0), CAFE(124.0), DREAM(66.0), CLUB(126.0), FUNK(106.0), TRAP(140.0), HERO(100.0),
+    O_DU_FROEHLICHE(100.0, Song.O_DU_FROEHLICHE), SILENT_NIGHT(92.0, Song.SILENT_NIGHT), LEISE_RIESELT(104.0, Song.LEISE_RIESELT), O_TANNENBAUM(92.0, Song.O_TANNENBAUM),
+    IHR_KINDERLEIN(84.0, Song.IHR_KINDERLEIN), JOY_TO_THE_WORLD(96.0, Song.JOY_TO_THE_WORLD), JINGLE_BELLS(104.0, Song.JINGLE_BELLS), MERRY_CHRISTMAS(132.0, Song.MERRY_CHRISTMAS),
 }
 
 /** Who plays the tune. */
-private enum class Lead { OWN, PLUCK, PIANO, KEYS, MARIMBA, VIBES, GLOCK, BELL, FLUTE, BRASS, STRINGS, ORGAN, ACID }
+internal enum class Lead { OWN, PLUCK, PIANO, KEYS, MARIMBA, VIBES, GLOCK, BELL, FLUTE, BRASS, STRINGS, ORGAN, ACID }
 
 /** Smooth line through (milliseconds, 0..1) points; holds the first and last value outside. */
 class Curve(private val points: List<Pair<Long, Float>>) {
@@ -38,7 +41,7 @@ class Curve(private val points: List<Pair<Long, Float>>) {
 /**
  * Writes a piece of music for an exact film length. Everything is computed from our own patterns
  * and the synthesizer in Synth.kt: no recordings, no sample packs. The same input always gives the
- * same piece; a new seed gives a new variation.
+ * same piece; a new seed gives a new variation. Carols are played by Carols.kt instead.
  *
  * Two curves shape it over time:
  *  - energy decides who plays: solo voice -> chords -> bass and light percussion -> drums -> everything.
@@ -60,7 +63,7 @@ object Composer {
     private fun mode(joy: Double) = if (joy < 0.36) minor else if (joy < 0.6) dorian else major
 
     /** Moves chord tones into one octave window so changes are smooth (simple voice leading). */
-    private fun voiced(ch: List<Int>, low: Int) = ch.map { var n = it; while (n < low) n += 12; while (n >= low + 12) n -= 12; n }.sorted()
+    internal fun voiced(ch: List<Int>, low: Int) = ch.map { var n = it; while (n < low) n += 12; while (n >= low + 12) n -= 12; n }.sorted()
 
     /** Every new variation hands the tune to the next one of these. */
     private fun leads(m: Mood) = when (m) {
@@ -75,6 +78,7 @@ object Composer {
         Mood.FUNK -> listOf(Lead.BRASS, Lead.ORGAN, Lead.KEYS)
         Mood.TRAP -> listOf(Lead.BELL, Lead.FLUTE, Lead.PIANO)
         Mood.HERO -> listOf(Lead.BRASS, Lead.STRINGS, Lead.PIANO)
+        else -> error("$m has a tune of its own")
     }
 
     /** The big drum: where it falls in a bar, and the energy from which on it plays. Also moves the effects. */
@@ -90,17 +94,19 @@ object Composer {
         Mood.FUNK -> listOf(Drum(if (bar % 2 == 0) "x--x------x-----" else "x--x---o--x---o-", 0.5))
         Mood.TRAP -> listOf(Drum(if (bar % 2 == 0) "x-----x---------" else "x--x------x-----", 0.5))
         Mood.HERO -> listOf(Drum("x-------x---o-o-", 0.5, 0.75), Drum(if (lift) "x-x-x-x-xxxxxxxx" else "x--x--x-x--x--xx", 0.75))
+        else -> emptyList()
     }
 
     private fun swing(m: Mood) = when (m) { Mood.LOFI -> 0.3; Mood.FUNK -> 0.14; else -> 0.0 }
-    private fun edge(e: Double, x: Double) = ((e - x + 0.06) / 0.12).coerceIn(0.0, 1.0)
-    private fun beats(m: Mood, seconds: Double) = max(1, (seconds * m.bpm / 60).roundToInt())
+    internal fun edge(e: Double, x: Double) = ((e - x + 0.06) / 0.12).coerceIn(0.0, 1.0)
+    internal fun beats(m: Mood, seconds: Double) = max(1, (seconds * m.bpm / 60).roundToInt())
 
     /**
      * When the big drum is heard in a piece, in milliseconds, with its strength 0..1. Where it is silent the
      * first and third beat take its place, softly. Costs nothing, so effects can follow the music.
      */
     fun kicks(mood: Mood?, durationMs: Long, energy: Curve): List<Pair<Long, Float>> {
+        mood?.song?.let { return Carols.kicks(it, beats(mood, durationMs / 1000.0), durationMs, energy) }
         val seconds = durationMs / 1000.0; val out = ArrayList<Pair<Long, Float>>()
         val beats = if (mood == null) ceil(seconds * 2).toInt() else beats(mood, seconds)
         val step = (if (mood == null) 0.5 else seconds / beats) / 4
@@ -153,7 +159,7 @@ object Composer {
 
     /** Glue: soft clip, normalise to a common peak, fade the very end. The peak is known only after the last block. */
     private class Master(mood: Mood, val size: Int) {
-        private val drive = if (mood == Mood.WIDE || mood == Mood.DREAM) 1.0 else 1.25
+        private val drive = if (mood == Mood.WIDE || mood == Mood.DREAM || mood.song != null) 1.0 else 1.25
         private val fade = (minOf(1.2, size / RATE.toDouble() / 4) * RATE).toInt().coerceAtLeast(1)
         private var peak = 1e-6; private var done = 0
         fun hear(l: FloatArray, r: FloatArray, n: Int) = repeat(n) { i ->
@@ -169,6 +175,7 @@ object Composer {
 
     /** Plays the piece bar by bar and hands over finished sound, before mastering. */
     private fun play(mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve, sink: (FloatArray, FloatArray, Int) -> Unit) {
+        mood.song?.let { return Carols.play(it, beats(mood, durationMs / 1000.0), durationMs, seed, energy, joy, sink) }
         val rnd = Random(seed * 7919 + mood.ordinal)
         val seconds = durationMs / 1000.0
         val beats = beats(mood, seconds)
@@ -177,14 +184,10 @@ object Composer {
         val bars = ceil(beats / 4.0).toInt()
         val size = (seconds * RATE).toInt()
         val kit = Kit(seed)
-        // no sound begins before its bar or rings longer than this
-        val window = ((beat * 4 * 2.4 + 3) * RATE).toInt()
-        val dry = Bus(window, size); val wet = Bus(window, size); val echo = Bus(window, size); val duck = Bus(window, size)
-        val delay = Delay(step * 3); val room = if (mood in listOf(Mood.WIDE, Mood.DREAM, Mood.HERO)) 0.9 else 0.8
-        val hallL = Reverb(room, 0); val hallR = Reverb(room, 23); val vinyl = if (mood == Mood.LOFI) Vinyl(seed) else null
+        // no sound begins before its bar or rings longer than the window
         val hall = when (mood) { Mood.WIDE, Mood.DREAM -> 0.9f; Mood.HERO -> 0.65f; Mood.PIXEL, Mood.FUNK -> 0.2f; Mood.CLUB, Mood.CAMPFIRE -> 0.32f; else -> 0.45f }
-        val outL = FloatArray(window); val outR = FloatArray(window); var dynamics = 1f
-        val kicks = ArrayList<Pair<Int, Double>>()
+        val mix = Mixer(size, beat * 4 * 2.4 + 3, beat, if (mood in listOf(Mood.WIDE, Mood.DREAM, Mood.HERO)) 0.9 else 0.8, hall, if (mood == Mood.LOFI) Vinyl(seed) else null, energy)
+        val dry = mix.dry; val wet = mix.wet; val echo = mix.echo; val duck = mix.duck; val kicks = mix.kicks
         val key = 48 + listOf(0, 2, 3, 5, 7, 9)[rnd.nextInt(6)] - (if (mood == Mood.WIDE || mood == Mood.HERO) 5 else 0)
         val variant = rnd.nextInt(3)
         val swing = swing(mood)
@@ -214,6 +217,7 @@ object Composer {
             Mood.FUNK -> listOf("x--x-x----x--x--", "--x-x--x--x-x---")
             Mood.TRAP -> listOf("x--x--x---x---x-", "x-----x-x--x----")
             Mood.HERO -> listOf("x-----x-x-------", "x---x---x--x--x-")
+            else -> error("$mood")
         }
         val rA = rhythms[rnd.nextInt(2)]; val rB = rhythms.first { it != rA }
         val calm = listOf("x-----x-----x---", "x-------x-x-----")[rnd.nextInt(2)]
@@ -237,21 +241,7 @@ object Composer {
 
             fun drum(hit: (Int, Double) -> Unit) { for (d in drums(mood, bar, lift)) pat(bar, d.pattern, d.from, d.to, hit) }
 
-            /** The tune on one of the instruments, about equally loud on each. */
-            fun sing(t: Int, n: Int, len: Double) = when (lead) {
-                Lead.PLUCK, Lead.OWN -> kit.pluck(echo, t, n, len, 0.2, 0.1, 0.35)
-                Lead.PIANO -> kit.piano(echo, t, n - 12, len * 1.3, 0.2)
-                Lead.KEYS -> kit.keys(echo, t, n - 12, len, 0.15)
-                Lead.MARIMBA -> kit.mallet(echo, t, n - 12, 0.24, Mallet.MARIMBA)
-                Lead.VIBES -> kit.mallet(echo, t, n - 12, 0.14, Mallet.VIBES)
-                Lead.GLOCK -> kit.mallet(echo, t, n, 0.12, Mallet.GLOCK)
-                Lead.BELL -> kit.mallet(echo, t, n - 12, 0.13, Mallet.BELL)
-                Lead.FLUTE -> kit.flute(echo, t, n, len * 0.95, 0.1)
-                Lead.BRASS -> kit.brass(echo, t, n - 12, minOf(len, beat * 1.2) * 0.85, 0.17)
-                Lead.STRINGS -> kit.strings(echo, t, n, len, 0.16, 0.08)
-                Lead.ORGAN -> kit.organ(echo, t, n - 12, len * 0.9, 0.1)
-                Lead.ACID -> kit.acid(echo, t, n - 24, minOf(len, beat) * 0.9, 0.17, 900 + 3200 * energyAt(t))
-            }
+            fun sing(t: Int, n: Int, len: Double) = sing(kit, echo, lead, t, n, len, beat, energyAt(t))
 
             fun melody(play: (at: Int, note: Int, len: Double, busy: Boolean) -> Unit) {
                 if (end) return
@@ -452,30 +442,64 @@ object Composer {
                         if (e > 0.76) c.drop(1).forEach { kit.choir(wet, t0, it + 12, barLen, 0.09 * layer(t0, 0.8)) }
                     }
                 }
+                else -> {}
             }
             if (mood.ordinal > Mood.PIXEL.ordinal) melody { _, _, _, _ -> }
             if (lift && next > 0.55 && mood !in listOf(Mood.LOFI, Mood.CAFE, Mood.CAMPFIRE, Mood.DREAM)) kit.riser(wet, t0, barLen, 0.5 * (next - e))
 
-            // ---- this bar is complete: mix it and move on
-            val from = dry.start; val n = (if (end) size else at(bar + 1, 0).coerceAtMost(size)) - from
-            // sidechain: pads and bass breathe with the kick
-            if (kicks.isNotEmpty()) {
-                val g = FloatArray(n) { 1f }; val rel = (beat * 0.75 * RATE).toInt()
-                for ((k, v) in kicks) for (i in max(0, from - k) until minOf(rel, from + n - k)) g[k - from + i] = minOf(g[k - from + i], (1 - 0.75 * v * (1 - i.toDouble() / rel)).toFloat())
-                for (i in 0 until n) { duck.l[i] *= g[i]; duck.r[i] *= g[i] }
-                kicks.removeAll { it.first + rel <= from + n }
-            }
-            for (i in 0 until n) {
-                // energy also shapes dynamics, so the top of the curve still adds punch once everyone plays
-                if ((from + i) % 512 == 0) dynamics = (0.6 + 0.5 * energyAt(from + i)).toFloat()
-                delay.run(echo.l[i], echo.r[i])
-                val l = hallL.next(wet.l[i] + echo.l[i] + duck.l[i] * 0.4f); val r = hallR.next(wet.r[i] + echo.r[i] + duck.r[i] * 0.4f)
-                outL[i] = (dry.l[i] + duck.l[i] + wet.l[i] * 0.9f + echo.l[i] * 0.9f + delay.l * 0.7f + l * hall) * dynamics
-                outR[i] = (dry.r[i] + duck.r[i] + wet.r[i] * 0.9f + echo.r[i] * 0.9f + delay.r * 0.7f + r * hall) * dynamics
-                if (vinyl != null) { val v = vinyl.next(); outL[i] += v; outR[i] += v }
-            }
-            sink(outL, outR, n)
-            for (b in listOf(dry, wet, echo, duck)) b.advance(n)
+            // this bar is complete
+            mix.flush((if (end) size else at(bar + 1, 0).coerceAtMost(size)) - dry.start, sink)
         }
+    }
+
+    /** The tune on one of the instruments, about equally loud on each. */
+    internal fun sing(kit: Kit, echo: Bus, lead: Lead, t: Int, n: Int, len: Double, beat: Double, energy: Double, g: Double = 1.0) = when (lead) {
+        Lead.PLUCK, Lead.OWN -> kit.pluck(echo, t, n, len, 0.2 * g, 0.1, 0.35)
+        Lead.PIANO -> kit.piano(echo, t, n - 12, len * 1.3, 0.2 * g)
+        Lead.KEYS -> kit.keys(echo, t, n - 12, len, 0.15 * g)
+        Lead.MARIMBA -> kit.mallet(echo, t, n - 12, 0.24 * g, Mallet.MARIMBA)
+        Lead.VIBES -> kit.mallet(echo, t, n - 12, 0.14 * g, Mallet.VIBES)
+        Lead.GLOCK -> kit.mallet(echo, t, n, 0.12 * g, Mallet.GLOCK)
+        Lead.BELL -> kit.mallet(echo, t, n - 12, 0.13 * g, Mallet.BELL)
+        Lead.FLUTE -> kit.flute(echo, t, n, len * 0.95, 0.1 * g)
+        Lead.BRASS -> kit.brass(echo, t, n - 12, minOf(len, beat * 1.2) * 0.85, 0.17 * g)
+        Lead.STRINGS -> kit.strings(echo, t, n, len, 0.16 * g, 0.08)
+        Lead.ORGAN -> kit.organ(echo, t, n - 12, len * 0.9, 0.1 * g)
+        Lead.ACID -> kit.acid(echo, t, n - 24, minOf(len, beat) * 0.9, 0.17 * g, 900 + 3200 * energy)
+    }
+}
+
+/**
+ * Four windows that move along the piece and what happens to them: [duck] breathes with the [kicks],
+ * [echo] gets a ping-pong delay, and all but [dry] go into the hall. Only [seconds] are in memory.
+ */
+internal class Mixer(size: Int, seconds: Double, private val beat: Double, room: Double, private val hall: Float, private val vinyl: Vinyl?, private val energy: Curve) {
+    private val window = (seconds * RATE).toInt()
+    val dry = Bus(window, size); val wet = Bus(window, size); val echo = Bus(window, size); val duck = Bus(window, size)
+    val kicks = ArrayList<Pair<Int, Double>>()
+    private val delay = Delay(beat / 4 * 3); private val hallL = Reverb(room, 0); private val hallR = Reverb(room, 23)
+    private val outL = FloatArray(window); private val outR = FloatArray(window); private var dynamics = 1f
+
+    /** Mixes the next [n] samples, to which nothing will be added any more, and moves on. */
+    fun flush(n: Int, sink: (FloatArray, FloatArray, Int) -> Unit) {
+        val from = dry.start
+        // sidechain: pads and bass breathe with the kick
+        if (kicks.isNotEmpty()) {
+            val g = FloatArray(n) { 1f }; val rel = (beat * 0.75 * RATE).toInt()
+            for ((k, v) in kicks) for (i in max(0, from - k) until minOf(rel, from + n - k)) g[k - from + i] = minOf(g[k - from + i], (1 - 0.75 * v * (1 - i.toDouble() / rel)).toFloat())
+            for (i in 0 until n) { duck.l[i] *= g[i]; duck.r[i] *= g[i] }
+            kicks.removeAll { it.first + rel <= from + n }
+        }
+        for (i in 0 until n) {
+            // energy also shapes dynamics, so the top of the curve still adds punch once everyone plays
+            if ((from + i) % 512 == 0) dynamics = (0.6 + 0.5 * energy.at((from + i) * 1000.0 / RATE)).toFloat()
+            delay.run(echo.l[i], echo.r[i])
+            val l = hallL.next(wet.l[i] + echo.l[i] + duck.l[i] * 0.4f); val r = hallR.next(wet.r[i] + echo.r[i] + duck.r[i] * 0.4f)
+            outL[i] = (dry.l[i] + duck.l[i] + wet.l[i] * 0.9f + echo.l[i] * 0.9f + delay.l * 0.7f + l * hall) * dynamics
+            outR[i] = (dry.r[i] + duck.r[i] + wet.r[i] * 0.9f + echo.r[i] * 0.9f + delay.r * 0.7f + r * hall) * dynamics
+            if (vinyl != null) { val v = vinyl.next(); outL[i] += v; outR[i] += v }
+        }
+        sink(outL, outR, n)
+        for (b in listOf(dry, wet, echo, duck)) b.advance(n)
     }
 }

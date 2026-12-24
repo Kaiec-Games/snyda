@@ -14,7 +14,7 @@ android {
         applicationId = "com.kaiec.videoapp"
         minSdk = 29
         targetSdk = 36
-        versionCode = 15
+        versionCode = 16
         versionName = "0.1.0"
         // -PsideBySide: test build that can be installed next to the Play version
         if (project.hasProperty("sideBySide")) applicationIdSuffix = ".test"
@@ -45,6 +45,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions { unitTests.all { it.maxParallelForks = 2; it.systemProperty("java.util.concurrent.ForkJoinPool.common.parallelism", "4") } }
 }
 
 kotlin {

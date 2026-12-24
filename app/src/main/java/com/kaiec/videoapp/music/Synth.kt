@@ -119,13 +119,12 @@ private class Voices(seed: Int) {
     fun piano(b: Bus, at: Int, note: Int, len: Double, gain: Double, pan: Double = 0.0) {
         val f = hz(note); val n = ((len + 1.6) * RATE).toInt()
         val amps = doubleArrayOf(1.0, 0.42, 0.2, 0.1, 0.05)
+        val turn = DoubleArray(amps.size) { p -> val k = p + 1; TAU * f * k * (1 + 0.0003 * k * k) }
+        val fall = DoubleArray(amps.size) { p -> exp(-(1.1 + 0.9 * p) * (f / 330).pow(0.4) / RATE) }
         for (i in 0 until n) {
             val t = i.toDouble() / RATE
             var v = 0.0
-            for (p in amps.indices) {
-                val k = p + 1
-                v += amps[p] * sin(TAU * f * k * (1 + 0.0003 * k * k) * t) * exp(-t * (1.1 + 0.9 * p) * (f / 330).pow(0.4))
-            }
+            for (p in amps.indices) { v += amps[p] * sin(turn[p] * t); amps[p] *= fall[p] }
             val rel = if (t > len) exp(-(t - len) / 0.3) else 1.0
             b.add(at + i, v * min(1.0, t / 0.006) * rel * gain, pan)
         }
@@ -196,11 +195,11 @@ private class Voices(seed: Int) {
 
     /** Detuned saws through a filter that opens with the note. [attack] short = stabs and bows, long = swells. */
     fun ensemble(b: Bus, at: Int, note: Int, len: Double, gain: Double, attack: Double, bright: Double, wide: Double) {
-        val saws = listOf(-1.0, -0.55, -0.2, 0.25, 0.6, 1.0).map { Saw(hz(note) * 2.0.pow(it * wide / 12), rnd.nextDouble()) }
+        val saws = listOf(-1.0, -0.55, -0.2, 0.25, 0.6, 1.0).map { Saw(hz(note) * 2.0.pow(it * wide / 12), rnd.nextDouble()) }; val v = DoubleArray(saws.size)
         val fl = Svf(); val fr = Svf(); val n = ((len + 0.5) * RATE).toInt()
         for (i in 0 until n) {
             val t = i.toDouble() / RATE; val e = adsr(t, len, attack, 0.6, 0.75, 0.12)
-            val v = saws.map { it.next() }; val cut = min(300 + bright * (0.35 + 0.65 * e), 16000.0)
+            for (k in v.indices) v[k] = saws[k].next(); val cut = min(300 + bright * (0.35 + 0.65 * e), 16000.0)
             fl.run((v[0] + v[2] + v[4] + v[3] * 0.5) * 0.4, cut); fr.run((v[1] + v[3] + v[5] + v[2] * 0.5) * 0.4, cut)
             if (at + i < b.size) { b.l[at + i] += (fl.low * e * gain).toFloat(); b.r[at + i] += (fr.low * e * gain).toFloat() }
         }
@@ -312,6 +311,16 @@ private class Voices(seed: Int) {
         }
     }
 
+    /** A strap of little bells, shaken once: many high tones that never quite sound together. */
+    fun sleigh(b: Bus, at: Int, gain: Double) {
+        val n = (0.45 * RATE).toInt(); val f = Svf(1.2)
+        repeat(14) { k ->
+            val hz = rnd.nextDouble(3600.0, 9800.0); val late = (if (k < 6) rnd.nextDouble(0.006) else rnd.nextDouble(0.075)) * RATE; val loud = rnd.nextDouble(0.4, 1.0) / 14; val pan = rnd.nextDouble(-0.5, 0.5); val die = rnd.nextDouble(11.0, 24.0)
+            for (i in late.toInt() until n) { val t = (i - late) / RATE; b.add(at + i, (sin(TAU * hz * t) + 0.4 * sin(TAU * hz * 1.51 * t)) * exp(-t * die) * loud * min(1.0, (n - i) / 900.0) * gain, pan) }
+        }
+        for (i in 0 until n) { val t = i.toDouble() / RATE; f.run(rnd.nextDouble(-1.0, 1.0), 8500.0); b.add(at + i, f.band * exp(-t * 26) * 0.1 * gain) }
+    }
+
     /** Low, wide drum for the cinematic style. */
     fun tom(b: Bus, at: Int, gain: Double) {
         val n = (1.2 * RATE).toInt(); var ph = 0.0; val f = Svf()
@@ -391,6 +400,7 @@ class Kit(seed: Int) {
     fun hat(b: Bus, at: Int, gain: Double, open: Boolean = false, pan: Double = 0.15) =
         play(b, at, gain, pan, if (open) 0.3 else 0.07, "hat $open ${turn++ % 5}") { v.hat(it, 0, 1.0, open, 0.0) }
     fun tom(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 1.2, "tom ${turn++ % 2}") { v.tom(it, 0, 1.0) }
+    fun sleigh(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 0.45, "sleigh ${turn++ % 4}") { v.sleigh(it, 0, 1.0) }
     fun mallet(b: Bus, at: Int, note: Int, gain: Double, kind: Mallet, pan: Double = 0.0) = play(b, at, gain, pan, kind.seconds, "$kind $note") { v.mallet(it, 0, note, 1.0, kind) }
     fun flute(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 0.25, "flute $note ${ms(len)}") { v.flute(it, 0, note, len, 1.0) }
     fun brass(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 0.5, "brass $note ${ms(len)}") { v.ensemble(it, 0, note, len, 1.0, 0.035, 3600.0, 0.07) }

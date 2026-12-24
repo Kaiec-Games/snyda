@@ -32,7 +32,7 @@ EXAMPLE
 
 FILM
 format: 9:16, 16:9 or 1:1.
-music, with beats per minute: lofi (78, calm, electric piano), summer (116, happy), wide (84, cinematic), pixel (132, video game), campfire (96, acoustic guitar), cafe (124, relaxed bossa nova), dream (66, harp and choir, no drums), club (126, dance floor), funk (106, brass and slap bass), trap (140, deep bass, cool), hero (100, orchestra, epic) or none. The app composes the music itself.
+music, with beats per minute: lofi (78, calm, electric piano), summer (116, happy), wide (84, cinematic), pixel (132, video game), campfire (96, acoustic guitar), cafe (124, relaxed bossa nova), dream (66, harp and choir, no drums), club (126, dance floor), funk (106, brass and slap bass), trap (140, deep bass, cool), hero (100, orchestra, epic), or a Christmas carol: o_du_froehliche (100), silent_night (92), leise_rieselt (104, about snow), o_tannenbaum (92), ihr_kinderlein (84), joy_to_the_world (96), jingle_bells (104), merry_christmas (132), or none. The app composes the music itself.
 bpm: only with music none: beats per minute, 60 to 240. Without it a beat is half a second.
 look, look_amount, effects: the same as on a card, but over the whole film, texts included. Optional. sound: only projector, runs through the whole film.
 fields: questions whose answers replace {name} in texts. example is shown until the user types.
