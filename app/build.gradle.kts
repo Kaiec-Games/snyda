@@ -14,7 +14,7 @@ android {
         applicationId = "com.kaiec.videoapp"
         minSdk = 29
         targetSdk = 36
-        versionCode = 17
+        versionCode = 18
         versionName = "0.1.0"
         // -PsideBySide: test build that can be installed next to the Play version
         if (project.hasProperty("sideBySide")) applicationIdSuffix = ".test"

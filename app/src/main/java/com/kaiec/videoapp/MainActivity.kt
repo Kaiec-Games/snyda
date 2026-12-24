@@ -17,6 +17,7 @@ import com.kaiec.videoapp.film.Film
 import com.kaiec.videoapp.film.Films
 import com.kaiec.videoapp.film.MyTemplates
 import com.kaiec.videoapp.film.Pipeline
+import com.kaiec.videoapp.film.Report
 import com.kaiec.videoapp.film.TEMPLATES
 import com.kaiec.videoapp.film.newId
 import com.kaiec.videoapp.ui.AboutScreen
@@ -34,7 +35,7 @@ import com.kaiec.videoapp.ui.ShareScreen
 import kotlin.concurrent.thread
 
 class App : Application() {
-    override fun onCreate() { super.onCreate(); Films.init(this); MyTemplates.init(this); thread { Pipeline.cleanUp(this) } }
+    override fun onCreate() { super.onCreate(); Report.watch(this); Films.init(this); MyTemplates.init(this); thread { Pipeline.cleanUp(this) } }
 }
 
 class MainActivity : ComponentActivity() {

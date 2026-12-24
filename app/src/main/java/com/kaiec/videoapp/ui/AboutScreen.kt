@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.*
@@ -28,6 +29,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.kaiec.videoapp.BuildConfig
 import com.kaiec.videoapp.R
+import com.kaiec.videoapp.film.Report
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val PRIVACY = "https://kaiec-games.github.io/snyda/privacy/"
 private const val SOURCE = "https://github.com/Kaiec-Games/snyda"
@@ -76,6 +81,12 @@ fun AboutScreen(onClose: () -> Unit) {
                     fun web(url: String) { runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }.onFailure { Toast.makeText(c, url, Toast.LENGTH_LONG).show() } }
                     Tool(Icons.Rounded.PrivacyTip, stringResource(R.string.privacy), tint = Skin.Cyan) { web(PRIVACY) }
                     Tool(Icons.Rounded.Code, stringResource(R.string.source), tint = Skin.Cyan) { web(SOURCE) }
+                    val label = stringResource(R.string.report); val scope = rememberCoroutineScope()
+                    Tool(Icons.Rounded.BugReport, label, tint = Skin.Cyan) { scope.launch {
+                        val text = withContext(Dispatchers.IO) { Report.text(c) }
+                        c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Snyda").putExtra(Intent.EXTRA_TEXT, text), label))
+                    } }
+                    Text(stringResource(R.string.report_what), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
             item { Text(stringResource(R.string.fonts), style = MaterialTheme.typography.titleMedium) }
