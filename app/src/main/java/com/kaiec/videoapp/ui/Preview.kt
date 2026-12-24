@@ -12,10 +12,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.image.BitmapFactoryImageDecoder
 import androidx.media3.transformer.CompositionPlayer
 import com.kaiec.videoapp.film.*
 import com.kaiec.videoapp.music.Hit
 import kotlinx.coroutines.delay
+
+/** Longest side of a photo in the preview. In full size each would take 50 MB. */
+private const val PHOTO = 1920
 
 /** Preview player state that the rest of the screen needs. */
 internal class FilmPlayer(val player: CompositionPlayer, start: Long, val live: Live) {
@@ -26,6 +30,10 @@ internal class FilmPlayer(val player: CompositionPlayer, start: Long, val live: 
     var playing by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
     var loading by mutableStateOf(false)
+    /** The picture is there, but the soundtrack is still being made. */
+    var mixing by mutableStateOf(false)
+    /** Someone speaks to the picture, so nothing may interrupt it. */
+    var steady = false
     /** Starts as soon as the next version of the film is ready. */
     var autoplay = false
     fun seek(ms: Long) { pos = ms; if (player.playbackState != Player.STATE_IDLE) player.seekTo(ms) }
@@ -62,7 +70,7 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
     val live = remember { Live(film, cinema) }
     live.film = film; if (cinema) live.on = true
     val p = remember(generation) {
-        FilmPlayer(CompositionPlayer.Builder(c).build(), last[0]?.pos ?: 0, live).also { p ->
+        FilmPlayer(CompositionPlayer.Builder(c).setImageDecoderFactory(BitmapFactoryImageDecoder.Factory(c).setMaxOutputSize(PHOTO)).build(), last[0]?.pos ?: 0, live).also { p ->
             last[0] = p
             p.player.addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
@@ -86,9 +94,12 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
     LaunchedEffect(p, picture) {
         if (p.error != null) { generation++; return@LaunchedEffect }
         if (film.shown.isEmpty()) { p.player.pause(); return@LaunchedEffect }
+        p.mixing = false
         delay(180)
-        p.error = null; p.loading = true
-        try {
+        p.error = null
+        /** [on]: goes on playing after that. */
+        suspend fun build(on: Boolean) {
+            p.loading = true
             val comp = Pipeline.compose(c, film, scale, live, hits)
             p.player.pause()
             p.player.setComposition(comp, p.pos.coerceIn(0, (film.durationMs - 50).coerceAtLeast(0)))
@@ -96,9 +107,19 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
             // there is no event when the player was ready before and still is
             do delay(60) while (p.error == null && p.player.playbackState == Player.STATE_BUFFERING)
             p.loading = false
-            if (p.autoplay && p.error == null) { p.autoplay = false; p.play() }
+            if ((p.autoplay || on) && p.error == null) { p.autoplay = false; p.play() }
+        }
+        try {
+            val silent = !Pipeline.hasSound(c, film, hits)
+            build(false)
+            if (silent) {
+                p.mixing = true
+                Pipeline.makeSound(c, film, hits)
+                while (p.steady) delay(100)
+                p.mixing = false; build(p.playing)
+            }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            android.util.Log.e("VideoApp", "compose", e); p.error = Pipeline.why(c, e); p.loading = false
+            android.util.Log.e("VideoApp", "compose", e); p.error = Pipeline.why(c, e); p.loading = false; p.mixing = false
         }
     }
     // a picture that stands still is only drawn again when asked for

@@ -14,6 +14,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.LruCache
 import android.webkit.MimeTypeMap
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
@@ -49,11 +50,17 @@ import com.kaiec.videoapp.music.RATE
 import com.kaiec.videoapp.music.WavReader
 import com.kaiec.videoapp.music.WavWriter
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.ByteBuffer
@@ -72,7 +79,7 @@ class Live(@Volatile var film: Film, @Volatile var on: Boolean = true)
 /** Turns a [Film] into a Media3 Composition. Preview and export both go through [compose]. */
 object Pipeline {
     /** Raise when Composer changes, so cached pieces are rendered again. */
-    private const val MUSIC_VERSION = 4
+    private const val MUSIC_VERSION = 5
 
     /**
      * Not in cacheDir: Android empties that whenever storage runs low, even while the player still
@@ -80,51 +87,76 @@ object Pipeline {
      */
     private fun generated(c: Context, name: String) = File(c.noBackupFilesDir, "generated/$name").also { if (it.exists()) it.setLastModified(System.currentTimeMillis()) }
 
-    suspend fun music(c: Context, film: Film): File? = withContext(Dispatchers.Default) {
-        val mood = film.mood ?: return@withContext null
-        if (film.durationMs <= 0) return@withContext null
-        val energy = film.energyCurve; val joy = film.joyCurve
-        val id = UUID.nameUUIDFromBytes("$MUSIC_VERSION $mood ${film.seed} ${film.durationMs} $energy $joy".toByteArray())
-        val f = generated(c, "music/$id.wav")
-        if (!f.exists()) {
-            f.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.drop(8)?.forEach { it.delete() }
-            val tmp = File(f.path + ".${newId()}.tmp")
-            val t = System.nanoTime()
-            try { Composer.render(tmp, mood, film.durationMs, film.seed, energy, joy) } catch (e: Exception) { tmp.delete(); throw e }
-            android.util.Log.i("VideoApp", "music: ${film.durationMs} ms film in ${(System.nanoTime() - t) / 1_000_000} ms")
-            tmp.renameTo(f)
-        }
-        f
+    /** Only one soundtrack at a time: each takes long and about 50 MB, and a change to the film asks for the next one. */
+    private val workshop = Workshop(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
+    /** Where the music for this film is, or will be. */
+    private fun music(c: Context, film: Film): File? {
+        val mood = film.mood ?: return null
+        if (film.durationMs <= 0) return null
+        return generated(c, "music/${UUID.nameUUIDFromBytes("$MUSIC_VERSION $mood ${film.seed} ${film.durationMs} ${film.energyCurve} ${film.joyCurve}".toByteArray())}.wav")
     }
 
     /** Music, voices and noises in one file, or just the music when there is nothing else. */
-    private suspend fun soundtrack(c: Context, film: Film, musicGain: Float, hits: List<Hit>): Pair<File, Float>? {
+    private class Sound(val film: Film, val music: File?, val gain: Float, val voices: List<Speech>, val hits: List<Hit>, val mix: File?) {
+        val file = mix ?: music
+        /** Of [file]; a mix already has its music at the right volume. */
+        val volume = if (mix == null) gain else 1f
+        val ready get() = file == null || file.exists()
+    }
+
+    private fun sound(c: Context, film: Film, all: List<Hit>): Sound {
+        // leave headroom when clips bring their own sound
+        val room = if (film.base.any { it.scene.kind == Kind.VIDEO && it.scene.volume > 0 }) 0.65f else 1f
+        val gain = film.musicVolume * room; val hits = all.map { it.copy(gain = it.gain * room) }
         val music = music(c, film)
         val dir = Films.voiceDir(film.id)
         val voices = film.spoken().map { it.first }.filter { it.at < film.durationMs && File(dir, it.file).exists() }
-        if (voices.isEmpty() && hits.isEmpty()) return music?.let { it to musicGain }
-        return withContext(Dispatchers.Default) {
-            val id = UUID.nameUUIDFromBytes("${music?.name} $musicGain ${film.durationMs} $voices $hits".toByteArray())
-            val f = generated(c, "mix/$id.wav")
-            if (!f.exists()) {
-                f.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.drop(4)?.forEach { it.delete() }
-                val tmp = File(f.path + ".${newId()}.tmp")
-                val pcm = voices.map { it.file }.distinct().associateWith { Voice.open(File(dir, it)) }
-                val input = music?.let { WavReader(it) }
-                try {
-                    WavWriter(tmp, (film.durationMs * RATE / 1000).toInt()).use { w -> Voice.mix(input?.let { it::read }, musicGain, voices.map { Voice.Take(it, pcm.getValue(it.file)) }, film.durationMs, hits, w::write) }
-                } catch (e: Exception) { tmp.delete(); throw e } finally { input?.close() }
-                tmp.renameTo(f)
-            }
-            f to 1f
-        }
+        val mix = if (voices.isEmpty() && hits.isEmpty()) null else generated(c, "mix/${UUID.nameUUIDFromBytes("${music?.name} $gain ${film.durationMs} $voices $hits".toByteArray())}.wav")
+        return Sound(film, music, gain, voices, hits, mix)
     }
 
-    /** scale = 1 for export, smaller for a lighter preview, which also brings its own [live]. */
+    /** Whether [compose] can put in all sound without having to make it first. */
+    suspend fun hasSound(c: Context, film: Film, hits: List<Hit>) = withContext(Dispatchers.IO) { sound(c, film, hits).ready }
+
+    /** Makes the soundtrack of a film, which can take longer than a short film lasts. */
+    suspend fun makeSound(c: Context, film: Film, hits: List<Hit>) = make(withContext(Dispatchers.IO) { sound(c, film, hits) })
+
+    private suspend fun make(s: Sound) { if (!s.ready) workshop.make(s.file!!.path) {
+        val go = currentCoroutineContext()::ensureActive
+        if (s.music != null && !s.music.exists()) write(s.music) { tmp ->
+            val t = System.nanoTime(); val film = s.film
+            Composer.render(tmp, film.mood!!, film.durationMs, film.seed, film.energyCurve, film.joyCurve, go)
+            android.util.Log.i("VideoApp", "music: ${film.durationMs} ms film in ${(System.nanoTime() - t) / 1_000_000} ms")
+        }
+        if (s.mix != null && !s.mix.exists()) write(s.mix) { tmp ->
+            val dir = Films.voiceDir(s.film.id); val pcm = s.voices.map { it.file }.distinct().associateWith { Voice.open(File(dir, it)) }
+            val input = s.music?.let { WavReader(it) }
+            try {
+                WavWriter(tmp, (s.film.durationMs * RATE / 1000).toInt()).use { w ->
+                    Voice.mix(input?.let { it::read }, s.gain, s.voices.map { Voice.Take(it, pcm.getValue(it.file)) }, s.film.durationMs, s.hits) { l, r, n -> go(); w.write(l, r, n) }
+                }
+            } finally { input?.close() }
+        }
+    } }
+
+    /** Long films have big soundtracks, so a few recent ones are kept and more only while they are small. */
+    private inline fun write(f: File, write: (File) -> Unit) {
+        f.parentFile?.mkdirs()
+        var held = 0L
+        f.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.forEachIndexed { i, old -> held += old.length(); if (i >= 2 && held > KEEP) old.delete() }
+        val tmp = File(f.path + ".${newId()}.tmp")
+        try { write(tmp); check(tmp.renameTo(f)) } catch (e: Throwable) { tmp.delete(); throw e }
+    }
+    private const val KEEP = 120L shl 20
+
+    /**
+     * scale = 1 for export, smaller for a lighter preview, which also brings its own [live]. The preview doesn't
+     * wait for the soundtrack either: what isn't there yet is left out.
+     */
     suspend fun compose(c: Context, film: Film, scale: Float, live: Live? = null, hits: List<Hit> = film.hits()): Composition {
-        // leave headroom when clips bring their own sound
-        val room = if (film.base.any { it.scene.kind == Kind.VIDEO && it.scene.volume > 0 }) 0.65f else 1f
-        val sound = soundtrack(c, film, film.musicVolume * room, hits.map { it.copy(gain = it.gain * room) })
+        val sound = withContext(Dispatchers.IO) { sound(c, film, hits) }
+        if (live == null) make(sound)
         return withContext(Dispatchers.IO) {
             val w = (film.aspect.w * scale).toInt() / 2 * 2
             val h = (film.aspect.h * scale).toInt() / 2 * 2
@@ -138,9 +170,9 @@ object Pipeline {
             if (apart && film.base.any { it.scene.heard() }) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
                 for (b in film.base) if (b.scene.heard()) addItem(clipSound(c, b.scene, b.at)) else addGap(b.scene.durationMs * 1000)
             }.build()
-            if (sound != null) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItem(
-                EditedMediaItem.Builder(MediaItem.fromUri(sound.first.toUri())).setDurationUs(film.durationMs * 1000)
-                    .setEffects(Effects(listOf(stereo(sound.second)), emptyList())).build()
+            if (sound.file?.exists() == true) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItem(
+                EditedMediaItem.Builder(MediaItem.fromUri(sound.file.toUri())).setDurationUs(film.durationMs * 1000)
+                    .setEffects(Effects(listOf(stereo(sound.volume)), emptyList())).build()
             ).build()
             Composition.Builder(sequences)
                 .apply { if (live != null || film.look != Look.NONE || film.fx.isNotEmpty() || film.captions.isNotEmpty() || film.shown.any { it.layers.isNotEmpty() || it.window != null || it.fx.isNotEmpty() }) setEffects(Effects(emptyList(), listOf(Veil(now, w, h)))) }
@@ -302,8 +334,18 @@ object Pipeline {
         MediaMetadataRetriever().use { it.setDataSource(c, uri); it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() }
     }.getOrNull()
 
+    /** Finished thumbnails, and few at a time: every clip needs one of the phone's few video decoders, which the preview wants too. */
+    private val thumbs = object : LruCache<String, Bitmap>(24 shl 20) { override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount }
+    private val decoders = Semaphore(2)
+
     /** The unedited picture; turning, cropping and filters are applied when it is drawn. */
-    suspend fun thumb(c: Context, s: Scene, atMs: Long, aspect: Aspect, side: Int = 320): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun thumb(c: Context, s: Scene, atMs: Long, aspect: Aspect, side: Int = 320): Bitmap? {
+        if (s.uri == null || side > 320) return draw(c, s, atMs, aspect, side)
+        val key = "${s.uri} $atMs $side"
+        return thumbs[key] ?: decoders.withPermit { thumbs[key] ?: draw(c, s, atMs, aspect, side)?.also { thumbs.put(key, it) } }
+    }
+
+    private suspend fun draw(c: Context, s: Scene, atMs: Long, aspect: Aspect, side: Int): Bitmap? = withContext(Dispatchers.IO) {
         runCatching {
             when (s.kind) {
                 Kind.VIDEO, Kind.STOPMOTION -> MediaMetadataRetriever().use {

@@ -65,6 +65,7 @@
     <string name="allow">Kamera erlauben</string>
     <string name="rendering">Karte wird erstellt…</string>
     <string name="camera_failed">Kamerafehler: %1$s</string>
+    <string name="mixing">Ton wird gemischt …</string>
     <string name="preview_failed">Vorschaufehler: %1$s</string>
     <string name="h_wide">Totale: Wo seid ihr?</string>
     <string name="h_people">Wer ist dabei?</string>
@@ -437,6 +438,8 @@
     <string name="snd_projector">Projektor</string>
     <string name="about">Über Snyda</string>
     <string name="version">Version %1$s</string>
+    <string name="report">Fehlerbericht teilen</string>
+    <string name="report_what">Enthält das Handymodell, wann und warum Snyda beendet wurde und wie groß deine Filme sind. Keine Namen, Texte oder Bilder. Von selbst wird nichts gesendet.</string>
     <string name="about_private">Snyda hat keinen Internetzugang. Deine Filme bleiben auf deinem Telefon, bis du sie selbst teilst.</string>
     <string name="privacy">Datenschutzerklärung</string>
     <string name="source">Quellcode (GPL-3.0)</string>

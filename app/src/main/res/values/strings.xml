@@ -65,6 +65,7 @@
     <string name="allow">Allow camera</string>
     <string name="rendering">Building card…</string>
     <string name="camera_failed">Camera error: %1$s</string>
+    <string name="mixing">Mixing the sound …</string>
     <string name="preview_failed">Preview error: %1$s</string>
     <string name="h_wide">Wide shot: where are you?</string>
     <string name="h_people">Who is there?</string>
@@ -437,6 +438,8 @@
     <string name="snd_projector">Projector</string>
     <string name="about">About Snyda</string>
     <string name="version">Version %1$s</string>
+    <string name="report">Share error report</string>
+    <string name="report_what">Contains your phone model, when and why Snyda was closed, and how big your films are. No names, texts or pictures. Nothing is sent by itself.</string>
     <string name="about_private">Snyda has no internet access. Your films stay on your phone until you share them yourself.</string>
     <string name="privacy">Privacy policy</string>
     <string name="source">Source code (GPL-3.0)</string>

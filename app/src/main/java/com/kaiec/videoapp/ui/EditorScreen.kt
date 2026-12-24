@@ -109,7 +109,7 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
     /** For one card, which also ends the recording, or for the whole film from the current position on. */
     fun record(s: Scene?) {
         val f = vm.ui.value.film; val start = if (s != null) f.startOf(s.id) else pv.pos.takeIf { it < f.durationMs - 300 } ?: 0; val name = newId() + ".pcm"; val file = File(Films.voiceDir(f.id), name)
-        recording = true; pv.player.volume = 0f; pv.seek(start); pv.play()
+        recording = true; pv.steady = true; pv.player.volume = 0f; pv.seek(start); pv.play()
         scope.launch {
             try {
                 Voice.record(file, s?.durationMs ?: (f.durationMs - start), { recording }) { level = it }
@@ -117,7 +117,7 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
                 if (file.length() > RATE * 2 / 3) vm.commit { it.record(name, file.length() * 1000 / 2 / RATE, start, s?.id) } else file.delete()
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 android.util.Log.e("VideoApp", "voice", e); file.delete(); say(c.getString(R.string.voice_failed, Pipeline.why(c, e)))
-            } finally { recording = false; pv.player.pause(); pv.player.volume = 1f; pv.seek(start) }
+            } finally { recording = false; pv.steady = false; pv.player.pause(); pv.player.volume = 1f; pv.seek(start) }
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { recording = false }
@@ -231,6 +231,7 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
                             else pv.toggle(film)
                         }, ms = pv.pos.takeIf { pv.playing }, complete = pv.complete && !trim.visible)
                 }
+                if (pv.mixing) Mixing(Modifier.align(Alignment.TopCenter))
                 pv.error?.let { Text(stringResource(R.string.preview_failed, it), color = Skin.Orange, modifier = Modifier.align(Alignment.BottomCenter).background(Color(0xCC000000)).padding(8.dp)) }
             }
         }

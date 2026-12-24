@@ -136,20 +136,20 @@ object Composer {
         return out
     }
 
-    /** The same into a file, however long: only a few bars are in memory at a time. */
-    fun render(file: File, mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve) {
+    /** The same into a file, however long: only a few bars are in memory at a time. [go] is asked before each of them and throws to stop. */
+    fun render(file: File, mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve, go: () -> Unit = {}) {
         val size = (durationMs / 1000.0 * RATE).toInt(); val master = Master(mood, size)
         val raw = File(file.path + ".raw"); val blocks = ArrayList<Int>(); file.parentFile?.mkdirs()
         try {
             raw.outputStream().use { o ->
                 play(mood, durationMs, seed, energy, joy) { l, r, n ->
-                    master.hear(l, r, n)
+                    go(); master.hear(l, r, n)
                     val b = ByteBuffer.allocate(n * 8); b.asFloatBuffer().put(l, 0, n).put(r, 0, n); blocks += n; o.write(b.array())
                 }
             }
             DataInputStream(raw.inputStream()).use { d -> WavWriter(file, size).use { w ->
                 for (n in blocks) {
-                    val l = FloatArray(n); val r = FloatArray(n)
+                    go(); val l = FloatArray(n); val r = FloatArray(n)
                     ByteBuffer.wrap(ByteArray(n * 8).also(d::readFully)).asFloatBuffer().get(l).get(r)
                     master.finish(l, r, n); w.write(l, r, n)
                 }

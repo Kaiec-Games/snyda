@@ -54,6 +54,13 @@ internal fun SeekBar(pv: FilmPlayer, film: Film, modifier: Modifier = Modifier) 
         track = { SliderDefaults.Track(it, Modifier.height(5.dp), colors = SliderDefaults.colors(activeTrackColor = Skin.Pink, inactiveTrackColor = Skin.Surface3), drawStopIndicator = null, thumbTrackGapSize = 0.dp) })
 }
 
+/** Says why there is no music yet. */
+@Composable
+internal fun Mixing(modifier: Modifier) = Row(modifier.padding(8.dp).background(Color(0x99000000), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    CircularProgressIndicator(Modifier.size(12.dp), color = Skin.Cyan, strokeWidth = 2.dp)
+    Text(stringResource(R.string.mixing), style = MaterialTheme.typography.labelSmall)
+}
+
 /** The film as others will see it: the whole screen, nothing else until it is touched. */
 @Composable
 internal fun Cinema(pv: FilmPlayer, film: Film, onClose: () -> Unit) {
@@ -76,6 +83,7 @@ internal fun Cinema(pv: FilmPlayer, film: Film, onClose: () -> Unit) {
             Screen(pv, film, CINEMA, Modifier.fillMaxSize())
         }
         if (pv.loading) CircularProgressIndicator(color = Skin.Cyan)
+        if (pv.mixing) Mixing(Modifier.align(Alignment.TopCenter).safeDrawingPadding())
         pv.error?.let { Text(stringResource(R.string.preview_failed, it), color = Skin.Orange, modifier = Modifier.background(Color(0xCC000000)).padding(12.dp)) }
         AnimatedVisibility(!pv.loading && (controls || !pv.playing), Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize()) {
