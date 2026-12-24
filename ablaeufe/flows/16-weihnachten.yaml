@@ -1,0 +1,25 @@
+# Aufgabe: Ein Weihnachtsvideo mit einem Lied unterlegen
+# Ziel: „O du fröhliche“ passt in jeder Filmlänge und endet mit dem Film
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Energie", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: "Musik · Sommer"
+- waitForAnimationToEnd: { timeout: 1500 }
+- scrollUntilVisible: { element: "Weihnachten", direction: RIGHT, centerElement: false }
+- tapOn: "Weihnachten"
+- waitForAnimationToEnd: { timeout: 3000 }
+# Acht Weihnachtslieder in einem eigenen Fach.
+- takeScreenshot: "1"
+- tapOn: "O du fröhliche"
+- waitForAnimationToEnd: { timeout: 8000 }
+# Antippen spielt sofort. „Neue Variante“ gibt die Melodie einem anderen Instrument.
+- takeScreenshot: "2"
+- tapOn: "Zurück"
+- waitForAnimationToEnd: { timeout: 3000 }
+- assertVisible: "Musik · O du fröhliche"
+# Die Kurven gelten auch hier: Energie bringt Streicher, Chor und Pauken dazu, Stimmung die Schellen.
+- takeScreenshot: "3"

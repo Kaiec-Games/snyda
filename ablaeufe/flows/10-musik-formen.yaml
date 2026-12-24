@@ -22,7 +22,7 @@ appId: com.kaiec.videoapp
 - tapOn: "Fröhlich"
 - tapOn: "Lagerfeuer"
 - waitForAnimationToEnd: { timeout: 8000 }
-# Elf Stile nach Stimmung sortiert. Antippen spielt sofort, „Neue Variante“ macht ein anderes Stück im selben Stil.
+# Elf Stile nach Stimmung sortiert, dazu Weihnachtslieder. Antippen spielt sofort, „Neue Variante“ macht ein anderes Stück im selben Stil.
 - takeScreenshot: "4"
 - tapOn: "Auf den Takt schneiden"
 - waitForAnimationToEnd: { timeout: 8000 }
