@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snyda: Abläufe und Funktionen</title>
+<style>
+:root{--grund:#f6f4fb;--flaeche:#fff;--text:#1d1733;--leise:#5d5678;--linie:#dcd6ea;--akzent:#7440e0;--hoch:#b3123f;--mittel:#8a5200;--gering:#4d5a70;--hochg:#fde7ec;--mittelg:#fdf0da;--geringg:#e9edf4;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--grund:#0e0a1f;--flaeche:#1a1430;--text:#f3f0fb;--leise:#b0a7cc;--linie:#352b57;--akzent:#b79cff;--hoch:#ff8fa8;--mittel:#ffc46b;--gering:#b9c4d8;--hochg:#401426;--mittelg:#3b2a10;--geringg:#262d3f;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-padding-top:4rem}
+body{margin:0;background:var(--grund);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,.kopf{max-width:72rem;margin:0 auto;padding:0 1.25rem}
+.kopf{padding-top:2.5rem;padding-bottom:1rem}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin:0 0 .6rem;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.5rem;line-height:1.25;margin:3.5rem 0 .4rem;letter-spacing:-.01em}
+h3{font-size:1.08rem;line-height:1.35;margin:0}
+p{margin:.5rem 0;max-width:44rem}
+a{color:var(--akzent)}
+.leise,.ziel{color:var(--leise)}
+nav.oben{position:sticky;top:0;z-index:5;background:var(--grund);border-bottom:1px solid var(--linie)}
+nav.oben div{max-width:72rem;margin:0 auto;padding:.7rem 1.25rem;display:flex;gap:1.4rem;overflow-x:auto;white-space:nowrap}
+nav.oben a{text-decoration:none;font-weight:600}
+.funde{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));gap:1rem;margin-top:1.2rem}
+.fund{background:var(--flaeche);border:1px solid var(--linie);border-radius:14px;padding:1rem 1.1rem;display:flex;flex-direction:column}
+.fund header{display:flex;flex-direction:column;gap:.45rem;align-items:flex-start}
+.stufe{font-size:.8rem;font-weight:700;padding:.1rem .6rem;border-radius:99px;background:var(--geringg);color:var(--gering)}
+.s3 .stufe{background:var(--hochg);color:var(--hoch)}.s2 .stufe{background:var(--mittelg);color:var(--mittel)}
+.fund p{font-size:.95rem}.fund footer{margin-top:auto;padding-top:.7rem}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem}
+fieldset label{cursor:pointer}fieldset input{position:absolute;opacity:0}
+fieldset span{display:inline-block;padding:.45rem .8rem;border:1px solid var(--linie);border-radius:99px;font-size:.9rem}
+fieldset input:checked+span{background:var(--akzent);border-color:var(--akzent);color:var(--grund);font-weight:600}
+fieldset input:focus-visible+span,button:focus-visible,a:focus-visible,.reihe:focus-visible{outline:3px solid var(--akzent);outline-offset:2px}
+.wo{display:block;margin-top:.6rem;font-size:.88rem}.wo a{margin-right:.7rem}
+.antwort{margin-top:1.4rem;padding:1.1rem;border:1px solid var(--linie);border-radius:14px;background:var(--flaeche)}
+textarea{width:100%;min-height:6.5rem;font:inherit;font-size:.95rem;padding:.7rem;border-radius:10px;border:1px solid var(--linie);background:var(--grund);color:var(--text)}
+button{font:inherit;font-weight:600;margin-top:.6rem;padding:.6rem 1.1rem;border:0;border-radius:99px;background:var(--akzent);color:var(--grund);cursor:pointer}
+.liste{columns:2;column-gap:2.5rem;padding-left:1.3rem;max-width:52rem}.liste li{break-inside:avoid;margin:.25rem 0}
+.ablauf{padding-top:2rem}
+.ablauf h3{font-size:1.2rem}.ablauf h3 span{color:var(--akzent);margin-right:.2rem}
+.reihe{list-style:none;display:flex;gap:1rem;overflow-x:auto;margin:.9rem -1.25rem 0;padding:0 1.25rem .9rem;scroll-snap-type:x proximity}
+.reihe li{flex:0 0 13.5rem;scroll-snap-align:center}
+figure{margin:0}.bild{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--linie);background:#000}
+.bild img{display:block;width:100%;height:auto}.bild svg{position:absolute;inset:0;width:100%;height:100%}
+.bild circle{fill:#c6ff4a66;stroke:#c6ff4a;stroke-width:1.4}.bild line{stroke:#c6ff4a;stroke-width:1.8}
+figcaption{font-size:.9rem;line-height:1.45;margin-top:.55rem}figcaption b{color:var(--akzent)}
+.dazu{font-size:.92rem;margin-top:.2rem}
+.tab{overflow-x:auto;margin:1rem -1.25rem 0;padding:0 1.25rem}
+table{border-collapse:collapse;width:100%;min-width:46rem;font-size:.94rem}
+th,td{text-align:left;vertical-align:top;padding:.5rem .8rem .5rem 0;border-bottom:1px solid var(--linie)}
+thead th{color:var(--leise);font-weight:600}tbody th{font-weight:600}.n{font-variant-numeric:tabular-nums}
+.gruppe th{padding-top:1.6rem;font-size:1.05rem;color:var(--akzent)}
+.weg{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.ende{margin:3.5rem 0 4rem}
+@media (max-width:40rem){.liste{columns:1}.reihe li{flex-basis:72vw}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" class="weg" aria-hidden="true"><defs><marker id="pf" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c6ff4a"/></marker></defs></svg>
+<header class="kopf">
+<h1>Snyda: Abläufe und Funktionen</h1>
+<p class="leise">{{STAND}}</p>
+<p>So gehst du vor: Sieh dir einen Ablauf an und frage bei jedem Bild: Weiß ich, was ich tun soll? Finde ich den Knopf? Merke ich, dass es geklappt hat? Dann entscheide bei den Funden, was sich ändern soll. Am Ende der Funde kannst du deine Auswahl als Text kopieren und mir schicken.</p>
+</header>
+<nav class="oben" aria-label="Abschnitte"><div><a href="#funde">Funde</a><a href="#ablaeufe">Abläufe</a><a href="#funktionen">Funktionen</a></div></nav>
+<main>
+<h2 id="funde">{{ZAHL}} Funde</h2>
+<p class="leise">„Hoch“ heißt: Viele werden hier hängen bleiben. „Mittel“: Es bremst oder verwirrt. „Gering“: Feinschliff.</p>
+<div class="funde">
+{{FUNDE}}
+</div>
+<div class="antwort"><label for="eigen"><b>Eigene Anmerkungen</b></label>
+<textarea id="eigen" placeholder="Was ist dir sonst aufgefallen?"></textarea>
+<button type="button" id="kopie">Auswahl als Text kopieren</button> <span id="ok" role="status"></span>
+<textarea id="text" class="weg" aria-hidden="true" tabindex="-1" readonly></textarea></div>
+<h2 id="ablaeufe">Abläufe</h2>
+<p class="leise">Der grüne Kreis zeigt, wo als Nächstes getippt wird, der Pfeil, wohin gewischt wird. Die Reihen lassen sich seitlich schieben.</p>
+<ol class="liste">{{NAV}}</ol>
+{{ABLAEUFE}}
+<h2 id="funktionen">Funktionen</h2>
+<p class="leise">„Schritte“ zählt vom geöffneten Film an, ohne Texteingabe. Wischen zählt als Schritt, auch wenn man damit nur einen Knopf erreicht.</p>
+<div class="tab"><table><thead><tr><th scope="col">Funktion</th><th scope="col">Wo</th><th scope="col">Schritte</th><th scope="col">Gilt für</th><th scope="col">Auffällig</th></tr></thead>
+{{TABELLE}}
+</table></div>
+<section class="ende"><h2>Was hier fehlt</h2><ul>{{NICHT}}</ul></section>
+</main>
+<script>
+const titel={{TITEL}},merk='videoapp-funde';let w={};
+try{w=JSON.parse(localStorage.getItem(merk))||{}}catch(e){}
+const eigen=document.getElementById('eigen');eigen.value=w.eigen||'';
+document.querySelectorAll('.fund input').forEach(i=>{if(w[i.name]===i.value)i.checked=true;i.addEventListener('change',()=>{w[i.name]=i.value;halt()})});
+eigen.addEventListener('input',()=>{w.eigen=eigen.value;halt()});
+function halt(){try{localStorage.setItem(merk,JSON.stringify(w))}catch(e){}}
+document.getElementById('kopie').addEventListener('click',async()=>{
+ let t='';for(const a of ['Ändern','Später','So lassen']){const l=Object.keys(titel).filter(n=>w['f'+n]===a).map(n=>n+' '+titel[n]);if(l.length)t+=a+':\n'+l.map(x=>'- '+x).join('\n')+'\n'}
+ if(eigen.value.trim())t+='Anmerkungen:\n'+eigen.value.trim()+'\n';
+ const ok=document.getElementById('ok');if(!t){ok.textContent='Noch nichts ausgewählt.';return}
+ let gut=false;try{await navigator.clipboard.writeText(t);gut=true}catch(e){const x=document.getElementById('text');x.value=t;x.select();try{gut=document.execCommand('copy')}catch(e){}}
+ ok.textContent=gut?'Kopiert.':'Kopieren ging nicht.'});
+</script>
+</body>
+</html>

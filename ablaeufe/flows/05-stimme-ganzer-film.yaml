@@ -1,0 +1,27 @@
+# Aufgabe: Den ganzen Film besprechen
+# Ziel: Eine Stimme aufnehmen, die über alle Karten läuft
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Ganzer Film", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Keine Karte gewählt, also geht es um den ganzen Film.
+- takeScreenshot: "1"
+- tapOn: "Stimme"
+- waitForAnimationToEnd: { timeout: 2000 }
+# Der Titel sagt, wofür aufgenommen wird, und ab welcher Stelle.
+- takeScreenshot: "2"
+- tapOn: "Aufnehmen"
+- extendedWaitUntil: { visible: "Stopp", timeout: 5000 }
+# Aufnahme läuft, der Film läuft stumm mit. (Im Emulator gibt es keinen echten Ton.)
+- takeScreenshot: "3"
+- extendedWaitUntil: { visible: "Läuft durch", timeout: 25000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Fertig: Der blaue Balken unter den Karten ist die Stimme. „Läuft durch“ ist eingestellt.
+- takeScreenshot: "4"
+- tapOn: "Gehört zu den Karten"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Umgeschaltet: Jede Karte hat jetzt ihren eigenen Teil und nimmt ihn beim Umsortieren mit.
+- takeScreenshot: "5"

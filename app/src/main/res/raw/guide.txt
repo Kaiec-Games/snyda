@@ -1,0 +1,91 @@
+You write a template for Snyda, a video app for phones. The user later fills in their own clips, photos and texts and gets a finished film. Answer with one JSON object in a code block and nothing else.
+
+WISH
+%WISH%
+
+Write all texts the user reads (name, ask, example, text) in this language: %LANGUAGE%
+
+EXAMPLE
+{
+  "filmscript": 1,
+  "name": "Birthday", "emoji": "🎂",
+  "format": "9:16",
+  "music": "summer",
+  "fields": { "who": { "ask": "Whose birthday is it?", "example": "Mia" } },
+  "media": {
+    "cake": { "ask": "The cake, very close" },
+    "party": { "ask": "A clip of the party, 10 seconds or more" },
+    "guest": { "ask": "A photo of a guest" }
+  },
+  "cards": [
+    { "beats": 4, "media": "cake", "move": "in", "look": "warm",
+      "layers": [ { "text": "{who} turns 10!", "y": 0.2, "size": 1.6, "color": "#FFD84D", "enter": "stamp", "ease": "bounce", "sound": "boom", "at": 1, "effects": ["count"] } ] },
+    { "beats": 1, "media": "party", "speed": 2, "move": "punch", "effects": ["flash"], "sound": "shutter" },
+    { "beats": 6, "media": "party", "speed": 0.5, "move": "in", "look": "vivid" },
+    { "beats": 6, "background": { "pattern": "dots", "colors": ["#FF4FA3", "#FFFFFF"] },
+      "layers": [
+        { "photo": "guest", "shape": "instant", "x": 0.4, "y": 0.4, "width": 0.6, "height": 0.42, "rotate": -6, "enter": "left", "sound": "whoosh", "effects": ["shadow"] },
+        { "shape": "badge", "x": 0.75, "y": 0.68, "width": 0.36, "height": 0.2, "color": "#FFD84D", "enter": "pop", "at": 2, "effects": [ { "effect": "pulse", "amount": 0.4, "on_beat": true } ] },
+        { "text": "Thank you!", "x": 0.75, "y": 0.68, "size": 0.6, "width": 0.3, "font": "clean", "color": "#0E0A1F", "enter": "pop", "at": 2 } ] }
+  ]
+}
+
+FILM
+format: 9:16, 16:9 or 1:1.
+music, with beats per minute: lofi (78, calm, electric piano), summer (116, happy), wide (84, cinematic), pixel (132, video game), campfire (96, acoustic guitar), cafe (124, relaxed bossa nova), dream (66, harp and choir, no drums), club (126, dance floor), funk (106, brass and slap bass), trap (140, deep bass, cool), hero (100, orchestra, epic) or none. The app composes the music itself.
+bpm: only with music none: beats per minute, 60 to 240. Without it a beat is half a second.
+look, look_amount, effects: the same as on a card, but over the whole film, texts included. Optional. sound: only projector, runs through the whole film.
+fields: questions whose answers replace {name} in texts. example is shown until the user types.
+media: clips and photos the user picks. ask tells them what to film or choose, short and concrete. "kind": "stopmotion" asks them to shoot frame by frame.
+cards: shown one after the other, at most 60, together at most 3 minutes. Good films for social media last 10 to 30 seconds.
+
+CARD
+beats: length, 0.5 to 32. All times are in beats, so cuts always hit the music.
+media: what fills the frame. Without it the card shows only background and layers. Several cards with the same media continue the same clip: that is how one clip gets fast and slow parts, different looks or quick cuts.
+speed: 0.1 to 16. Below 1 is slow motion, above 1 time-lapse. A part uses beats x speed of the clip.
+look: none, vivid, warm, cool, faded, stage (dark drama), mono, sepia, candy. look_amount: 0 to 1.
+move: in (slow zoom in), out (slow zoom out), punch (jumps in close and settles, good right on a cut) or none.
+frame: shows the media in a shape instead of the whole frame: { "shape", "x", "y", "width", "height" }. The background is around it.
+background: a colour, or { "pattern": "plain|gradient|checks|stripes|dots", "colors": [first, second] }.
+energy: 0 to 1, how full the music is here (0 = one quiet instrument, 1 = everything). joy: 0 dramatic to 1 happy.
+effects, sound: see EFFECTS. The effects of a card move and light up the whole picture.
+volume: 0 to 1.5, sound of the clip. Use 0 when only the music should be heard.
+layers: up to 16, the first lies at the back. Each is one of these three:
+  { "text": … }   size (1 = normal, 1.6 = title, 3 = one huge short word, 0.4 = small print), font, color, align, width (where lines wrap, part of the frame)
+  { "photo": media } a still picture in a shape: shape, width, height
+  { "shape": … }  a coloured shape as decoration: color, width, height. A rect with height 0.002 is a fine line.
+Every layer can have x, y (0,0 = top left, 1,1 = bottom right), rotate (degrees), enter, leave, at, until, ease, pace, effects, sound.
+  x, y is the centre. For texts with align left or right, x is that edge.
+  enter: none, fade, pop, type (typed letter by letter, texts only), left, right, top, bottom (slides in from there), stamp (slams down from large), spin (whirls in), flip (turns over like a sign).
+  leave: how it goes, same names except type. Without it, it goes the way it came. leave without until: goes at the end of the card.
+  ease: how the movement comes to rest: linear, soft (usual), smooth, back (goes a little too far, then returns), elastic (springs), bounce (like a ball).
+  pace: how long coming and going take, in beats. Leave it out for a quick, natural movement.
+  at, until: when the layer comes and goes, in beats since the card began. Without until it stays.
+
+EFFECTS
+effects: a list of at most 5, each a name or { "effect": name, "amount": 0 to 1 (usually 0.5), "color": "#RRGGBB", "on_beat": true }. on_beat follows the big drum of the music instead of going on evenly.
+For layers, cards and the film: outline, ring (outline whose colours turn; with a color it is that colour), glow (color), shake, pulse (grows and shrinks), float (drifts gently).
+Only for layers: frame (a thin rectangle around it), shadow, flicker (broken neon light), swing, spin, count (numbers in the text count up from 0).
+For layers, cards and the film as well: glitch (the picture tears for moments, digital), split (red and blue fringes, as in 3D pictures), shine (a gleam runs across, for gold, prizes, products; color), blur (motion blur: on a layer while it slides in or out, on a card a rush into the picture right after the cut).
+Only for cards and the film: flash (at the cut, or on_beat), vignette (dark corners), oldfilm (silent film: brownish, scratches, dust), tape (video tape of the nineties: lines, noise, soft colours), leak (warm light creeps in at the edges, summer and memories; color), bloom (dreamy glow of everything bright), pixelate (large squares), halftone (printed comic dots).
+pixelate, halftone, bloom and blur of a card leave its texts alone. The others also change the texts, so keep those large.
+sound of a layer or card, heard when it appears: whoosh, swish (short), pop, click, zap (electric), laser, tick, keys (typing), ding, sparkle, boom, shutter (camera), impact (huge, cinematic), riser (climbs for two seconds and ends when the layer or card appears, so give it to what comes after the tension), glitch, projector (rattles as long as the layer or card lasts). keys follows enter type, tick follows count.
+Good together: enter left + whoosh; stamp + bounce + boom; type + keys; count + tick; flash + shutter; glow + flicker + zap for neon signs; oldfilm + projector; glitch + split + sound glitch; blur + move punch + impact; blur + enter left + whoosh; shine + sparkle; leak + bloom for summer.
+
+SHAPES AND FONTS
+shape: rect, rounded, circle, arch, heart, star, badge (seal with many points), instant (photo with a white border).
+font, with a dark outline that stays readable on any clip: loud (comic capitals), soft (round), marker (felt pen capitals), brush (cheerful brush script), retro (heavy seventies italic), pixel (old video games).
+font, without outline, so choose a colour that stands out from what is behind it: clean (round, plain), modern (wide geometric bold, neutral), poster (tall narrow bold, for headlines), serif (elegant like a fashion magazine), handwriting (casual notes), calligraphy (festive and ornate, for weddings and invitations, never all capitals), typewriter (old typewriter).
+Texts may contain emoji. A large emoji as a text of its own works as a sticker.
+
+RULES
+- Use only the names above. The app leaves out anything else.
+- Keep texts short. At size 1 about 14 characters fit across a 9:16 frame, in serif about 16. Longer texts wrap; words that are too wide shrink.
+- Keep texts and faces away from the edges: x between 0.06 and 0.94, y between 0.08 and 0.88.
+- Don't cover the middle of a clip, that is where people are.
+- Two layers on top of each other must be meant that way, like a text on a badge.
+- Ask for as few media as possible, ten at most, and use each of them well.
+- Effects are spice: one or two per card, strong ones only where something important happens. Most layers need none. Not more than one sound at a time.
+- Vary the rhythm: some quick cards of 1 or 2 beats, then a calm one. Start with something that makes people stay.
+- Stick to two or three colours that go together, and one or two fonts that suit the subject: one with character for headlines, a plain one for small print.
+- Don't use names or slogans of real brands unless the user asked for them.

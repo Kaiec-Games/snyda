@@ -1,0 +1,83 @@
+{
+"stand": "Prototyp 14, 24. Dezember 2026. Bilder vom Emulator, automatisch aufgenommen.",
+"zeiger": {
+ "02-kuerzen-und-teilen": {"2": [59, 77.5, 76, 77.5], "3": [90.7, 83.3]},
+ "03-umsortieren": {"1": [63, 54, 41, 54], "2": null},
+ "08-stop-motion": {"2": [50, 90.1]}},
+"funde": [
+{"nr":1,"schwere":3,"ablauf":[2,6,11],"titel":"Wichtige Werkzeuge der Karte liegen unter dem Rand","was":"Bei einem Videoclip sieht man 6 von 14 Werkzeugen. Stimme, Untertitel, Hier teilen, Duplizieren und Löschen tauchen erst nach dem Scrollen auf, und kaum etwas weist darauf hin.","vorschlag":"Vier Reiter (Schneiden, Bild, Text, Ton), jeder passt ohne Scrollen ins Feld. Löschen und Duplizieren stehen immer sichtbar neben dem Kartennamen."},
+{"nr":2,"schwere":3,"ablauf":[1,5,6],"titel":"Der Wechsel zwischen Karte und ganzem Film ist versteckt","was":"Ob man gerade eine Karte oder den ganzen Film bearbeitet, hängt nur davon ab, ob eine Karte gewählt ist. Zurück zum Film kommt man, indem man dieselbe Karte noch einmal antippt. Das steht nirgends.","vorschlag":"Oben im Werkzeugfeld ein fester Umschalter „Ganzer Film | Karte 2“. Antippen einer Karte schaltet ihn wie bisher um."},
+{"nr":3,"schwere":3,"ablauf":[3],"titel":"Umsortieren muss man erraten","was":"Karten lassen sich nur durch langes Halten verschieben. Der Hinweis darauf ist die letzte Zeile der Film-Werkzeuge, unterhalb des sichtbaren Bereichs. Mit TalkBack geht es gar nicht.","vorschlag":"An der gewählten Karte kleine Pfeile nach links und rechts. Beim ersten Film mit mehreren Karten einmalig ein Hinweis direkt an den Karten."},
+{"nr":5,"schwere":2,"ablauf":[2],"titel":"„Hier teilen“ erklärt sich nicht","was":"Direkt nach dem Antippen einer Karte ist der Knopf grau, weil der Film am Anfang der Karte steht. Man muss erst mit der Suchleiste zur Stelle gehen, dann scrollen und tippen.","vorschlag":"Eine Schere neben der Suchleiste, sobald eine Karte gewählt ist. Steht der Film am Kartenrand, sagt ein kurzer Text, was zu tun ist."},
+{"nr":6,"schwere":2,"ablauf":[1,8],"titel":"Nach dem Hinzufügen geht es mal so, mal so weiter","was":"Nach dem Wählen von Clips auf der Startseite ist keine Karte gewählt, man sieht die Film-Werkzeuge. Nach Stop-Motion und nach dem Hinzufügen im Film ist die neue Karte gewählt.","vorschlag":"Immer die neue Karte wählen, wenn es eine ist. Bei mehreren den ganzen Film zeigen."},
+{"nr":7,"schwere":2,"ablauf":[11],"titel":"Drei Wörter für dieselbe Sache","was":"„Bilder darüberlegen“, „Nur Bild“ und das Zeichen „darüber“ meinen dieselbe Idee. „Nur Bild“ klingt eher nach Ton ausschalten.","vorschlag":"Überall „Darüberlegen“: der Knopf „Bild darüberlegen“, der Schalter „Liegt darüber“, das Zeichen „darüber“."},
+{"nr":8,"schwere":2,"ablauf":[5],"titel":"„Stimme löschen“ verschwindet","was":"Stellt man die Stimme des Films auf „Gehört zu den Karten“, fehlt der Löschknopf für den ganzen Film. Man müsste jede Karte einzeln öffnen.","vorschlag":"Der Knopf bleibt und löscht nach einer Rückfrage die Stimme auf allen Karten."},
+{"nr":9,"schwere":2,"ablauf":[5,6],"titel":"Die Aufnahme beginnt ohne Vorwarnung","was":"Nach dem Tippen auf „Aufnehmen“ läuft sie sofort, und auf einer kurzen Karte zählt jede Zehntelsekunde.","vorschlag":"Kurzer Countdown 3, 2, 1 im Bild. Bei der Karte zusätzlich die verbleibende Zeit während der Aufnahme."},
+{"nr":10,"schwere":2,"ablauf":[4,6,7],"titel":"Die Vorschau ist beim Bearbeiten klein","was":"Musikkurve und Stimmbalken bleiben auch dann stehen, wenn man an einer Karte arbeitet. Mit beiden wird das Bild noch kleiner, gerade beim Setzen von Text.","vorschlag":"Die Musikkurve nur beim ganzen Film zeigen. Beim Bearbeiten von Text und Ausschnitt nur eine schmale Kartenleiste."},
+{"nr":11,"schwere":2,"ablauf":[9],"titel":"Nach dem Füllen einer leeren Karte passiert oben nichts","was":"Die Vorschau bleibt beim Titel stehen. Dass der Clip angekommen ist, sieht man nur klein auf der Karte. Für jede weitere leere Karte beginnt alles von vorn.","vorschlag":"Die Vorschau springt zur gefüllten Karte, und die nächste leere Karte wird hervorgehoben. Zusätzlich: mehrere Clips auf einmal wählen und der Reihe nach einsetzen."},
+{"nr":12,"schwere":2,"ablauf":[9],"titel":"Filme lassen sich nicht benennen oder kopieren","was":"Der Name kommt aus dem ersten Text im Film. Ohne Text heißen alle „Mein Film“. Eine Kopie zum Ausprobieren gibt es nicht.","vorschlag":"Statt des Papierkorbs auf der Startseite ein Menü mit Umbenennen, Duplizieren und Löschen."},
+{"nr":13,"schwere":1,"ablauf":[1],"titel":"„Ansehen“ und „Exportieren“ sehen gleich aus","was":"Beide sind farbig gefüllt und ziehen gleich viel Aufmerksamkeit auf sich.","vorschlag":"„Ansehen“ bleibt gefüllt, „Exportieren“ bekommt nur einen farbigen Rand."},
+{"nr":14,"schwere":1,"ablauf":[3,10],"titel":"Das Abspielzeichen steckt hinter dem Titel","was":"Bei Titelkarten liegt der Text über dem Dreieck in der kleinen Vorschau, beides ist schlecht zu lesen.","vorschlag":"Das Zeichen in der Vorschau weglassen, denn „Ansehen“ steht jetzt direkt darunter. Antippen spielt weiterhin klein ab."},
+{"nr":15,"schwere":1,"ablauf":[1],"titel":"„Szenen“ auf der Startseite","was":"Unter dem Namen steht „Filme aus Szenen“, sonst heißt es überall Karten.","vorschlag":"„Filme aus Karten“."},
+{"nr":16,"schwere":1,"ablauf":[10],"titel":"Die Musikkurve ist für TalkBack unsichtbar","was":"Die Punkte haben keine Beschriftung und lassen sich nur ziehen.","vorschlag":"Je Punkt ein Regler mit Namen wie „Energie, Karte 2“, der sich auch per TalkBack verstellen lässt."}
+],
+"funktionen": [
+{"gruppe":"Start","zeilen":[
+["Film aus Clips","Startseite, Clips wählen","–","neuer Film","Fund 6"],
+["Stop-Motion beginnen","Startseite oder + im Film","–","neue Karte",""],
+["Selbst filmen oder fotografieren","Startseite, Aufnehmen; Ausfüllseite; + im Film; leere Karte","1–3","Film oder Karte","neu: Format und Länge der Karte stehen fest, landet in der Galerie"],
+["Vorlage benutzen","Startseite, Vorlagen, Ausfüllseite","–","neuer Film","neu: alles auf einer Seite; Fund 11 gilt nur noch im Film"],
+["Vorlage mit KI","Startseite, Mit KI erstellen","–","neue Vorlage","neu: braucht eine KI-App oder Webseite"],
+["Film löschen","Startseite, Papierkorb","–","Film","Umbenennen und Kopieren fehlen, Fund 12"]]},
+{"gruppe":"Karten","zeilen":[
+["Karte hinzufügen","+ am Ende der Karten, dann Art wählen","2","Film","kommt hinter die gewählte Karte"],
+["Umsortieren","Karte halten und ziehen","1","Film","Fund 3"],
+["Kürzen","Karte, Griffe am Filmstreifen","2","Karte","neu: Bild an der Stelle, Pfeile für einzelne Bilder"],
+["Teilen","Karte, Suchleiste, scrollen, Hier teilen","4","Karte","Fund 5"],
+["Dauer bei Foto und Titel","Karte, Regler","2","Karte",""],
+["Clip ersetzen, duplizieren, löschen","Karte, scrollen","3–4","Karte","Fund 1"],
+["Bild über laufenden Clip","Karte, scrollen, Bilder darüberlegen","4","Karte","Fund 7"],
+["Rückgängig, Wiederholen","oben","1","alles","60 Schritte, bis der Film geschlossen wird"]]},
+{"gruppe":"Bild","zeilen":[
+["Ausschnitt, drehen, spiegeln","Karte, Ausschnitt","2","Karte",""],
+["Form, Hintergrund","Karte, Ausschnitt, scrollen","4","Karte","neu, liegt unter dem Rand (wie Fund 1)"],
+["Filter mit Stärke","Karte oder Film, Effekte, Filter","3","Karte oder Film","neu: auch über den ganzen Film"],
+["Effekte: Retro, Licht, Rand, Bewegung, Kamera","Karte oder Film, Effekte","3","Karte oder Film","neu: Retro (alter Film, Videoband, Bildstörung, Comic), Lichtlecks, Glanz, Verwischen"],
+["Tempo 0,1× bis 16×, oder die Dauer eintippen","Karte, Tempo","3","Karte",""],
+["Dauer von Fotos und Titeln, frei einstellbar","Karte, oben rechts","2","Karte",""],
+["Format 9:16, 16:9, 1:1","Film, mit Musik erst scrollen","1–2","Film",""]]},
+{"gruppe":"Text und Sticker","zeilen":[
+["Text","Karte, Text","2","Karte","13 Schriften nach Kategorien unter Schrift"],
+["Auftritt, Abgang, Effekte und Geräusch von Text, Sticker, Bild","Text antippen, Effekte","4","Element","neu"],
+["Sticker aus Sdigga oder Galerie","Karte, Sticker","3","Karte","Sdigga-Fassung dafür noch nicht im Store"],
+["Untertitel erkennen","Film oder Karte, Untertitel, Erkennen","2–4","Film oder Karte","braucht eine Stimme, Clipton wird nicht erkannt"],
+["Einblendung eintippen","Film oder Karte, Untertitel, + Einblendung","2–4","Film oder Karte",""],
+["Einblendung ändern","Untertitel, Zeile antippen","2–3","Film oder Karte","neu: Bild läuft beim Ziehen der Zeit mit"]]},
+{"gruppe":"Ton","zeilen":[
+["Stimme über den Film","Film, Stimme, Aufnehmen","2","Film","Fund 9"],
+["Stimme auf einer Karte","Karte, scrollen, Stimme, Aufnehmen","4","Karte","Fund 1"],
+["Läuft durch oder gehört zur Karte","Stimme, Schalter","2–4","Film oder Karte","Fund 8"],
+["Lautstärke des Clips","Karte, Lautstärke","3","Karte","fehlt bei Karten, die darüberliegen, weil sie stumm sind"],
+["Musik wählen","Film, Musik","2","Film","neu: elf Stile, spielt sofort; eigene Musik geht noch nicht"],
+["Kurven Energie und Stimmung","Film, Punkte unter den Karten","1–2","Karte","Fund 16"],
+["Neue Variante, Schnitt auf den Takt","Film, Musik","2","Film",""],
+["Lautstärke der Musik","Film, Musik, Regler","2","Film",""]]},
+{"gruppe":"Stop-Motion","zeilen":[
+["Bild aufnehmen","Kamera, Auslöser oder Lautstärketaste","1","Karte",""],
+["Vorheriges Bild, Raster, Bilder pro Sekunde","Kamera, unten","1","Karte",""],
+["Eigene Zeit für ein Bild","Kamera, Bild antippen","2","Bild",""],
+["Weiterdrehen","Karte, scrollen, Weiterdrehen","3","Karte","Fund 1"]]},
+{"gruppe":"Fertig","zeilen":[
+["Im Vollbild ansehen","Ansehen","1","Film","neu, 16:9 dreht ins Querformat"],
+["Stelle suchen","Suchleiste unter dem Bild","1","Film","neu"],
+["Exportieren und weitergeben","Exportieren, Teilen","2","Film","1080p, eine Qualität"],
+["Als Vorlage speichern","Film, scrollen","2–3","Film",""], ["Vorlage teilen", "Startseite, drei Punkte, Teilen", "3", "Vorlage", "neu: Datei oder QR-Code"], ["Vorlage empfangen", "Startseite, Empfangen, oder Datei antippen", "1–2", "Vorlage", "neu"]]}
+],
+"nicht_gezeigt": [
+"Aufnahme mit echter Stimme: Der Emulator hat keinen Ton. Ablauf 7 benutzt deshalb eine vorbereitete Aufnahme.",
+"Stop-Motion mit echter Kamera und einem Gegenstand.",
+"Sticker aus Sdigga, weil Sdigga auf dem Testgerät nicht installiert ist.",
+"Wie schnell es auf deinem A52s läuft.",
+"Echte Leute: Die Funde stammen aus meiner eigenen Durchsicht. Drei bis fünf Personen, die laut denken, finden erfahrungsgemäß anderes."
+]
+}

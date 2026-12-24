@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same shrunk code as the release, but ablaeufe/aufnehmen.sh may put films into it. Set here and not in Gradle, which would turn R8's optimising off. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:debuggable="true" tools:ignore="HardcodedDebugMode" />
+</manifest>

@@ -1,0 +1,46 @@
+# Aufgabe: Effekte auf Text, Karte und Film legen
+# Ziel: Einen Effekt finden, einstellen und sofort sehen
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Karte 2", timeout: 8000 }
+- tapOn: "Karte 2"
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: "Effekte"
+- waitForAnimationToEnd: { timeout: 2000 }
+# Alles an einem Ort, nach Kategorien. Jede Kachel zeigt den Effekt am eigenen Bild.
+- takeScreenshot: "1"
+- tapOn: "Licht"
+- tapOn: "Leuchten"
+- tapOn: "Mehr"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Sichtbar ist nur die Stärke. „Mehr“ öffnet Takt und Farbe.
+- takeScreenshot: "2"
+- tapOn: "Mehr"
+- tapOn: "Retro"
+- tapOn: "Alter Film"
+- assertVisible: "Projektor"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Retro verändert das Bild selbst. Die Kacheln zeigen es am eigenen Clip.
+- takeScreenshot: "5"
+- tapOn: "Zurück"
+- tapOn: "Text"
+- extendedWaitUntil: { visible: "Text auf dieser Karte", timeout: 4000 }
+- inputText: "100 % Katze"
+- tapOn: "OK"
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: "Effekte"
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Auftritt"
+- tapOn: "Von links"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Texte haben Auftritt und Abgang. Das Geräusch kommt mit und ist mit einem Tipp aus.
+- takeScreenshot: "3"
+- tapOn: "Bewegung"
+- tapOn: "Hochzählen"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Zahlen im Text zählen hoch.
+- takeScreenshot: "4"
+- assertVisible: "Whoosh"

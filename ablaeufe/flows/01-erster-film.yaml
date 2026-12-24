@@ -1,0 +1,43 @@
+# Aufgabe: Aus Clips den ersten Film machen
+# Ziel: Clips aussuchen, Musik dazu, ansehen und in die Galerie speichern
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Clips wählen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+# Startseite. Zwei große Einstiege, darunter Vorlagen und eigene Filme.
+- takeScreenshot: "1"
+- tapOn: "Clips wählen"
+- extendedWaitUntil: { visible: "Fotos", timeout: 8000 }
+# Die Auswahl von Android. Snyda sieht nur, was hier angetippt wird.
+- takeScreenshot: "2"
+- tapOn: "Video vom .* 00:08"
+- tapOn: "Video vom .* 00:07"
+# Zwei Clips sind gewählt, die Reihenfolge des Antippens gilt.
+- takeScreenshot: "3"
+- tapOn: "(Hinzufügen|Fertig).*"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Aus jedem Clip ist eine Karte geworden. Unten stehen die Werkzeuge für den ganzen Film.
+- takeScreenshot: "4"
+- tapOn: "Musik"
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Sommer"
+- waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: "Zurück"
+- waitForAnimationToEnd: { timeout: 1500 }
+# Musik gewählt. Unter den Karten erscheint die Kurve für ihre Energie.
+- takeScreenshot: "5"
+- tapOn: "Ansehen"
+- extendedWaitUntil: { notVisible: "Ansehen", timeout: 5000 }
+- runFlow: { when: { visible: "OK" }, commands: [ { tapOn: "OK" } ] }
+- waitForAnimationToEnd: { timeout: 2500 }
+# Der Film läuft im Vollbild von vorn. Antippen zeigt Pause und Suchleiste.
+- takeScreenshot: "6"
+- back
+- extendedWaitUntil: { visible: "Exportieren", timeout: 5000 }
+- tapOn: "Exportieren"
+- extendedWaitUntil: { visible: "Gespeichert.*", timeout: 120000 }
+# Fertig gespeichert, von hier aus lässt sich der Film teilen.
+- takeScreenshot: "7"

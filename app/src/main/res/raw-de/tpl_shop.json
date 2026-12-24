@@ -1,0 +1,34 @@
+{
+  "filmscript": 1,
+  "name": "Produkt zeigen",
+  "emoji": "🛍️",
+  "format": "9:16",
+  "music": "summer",
+  "fields": {
+    "product": {"ask": "Wie heißt das Produkt?", "example": "Apfelsaft"},
+    "offer": {"ask": "Preis oder Angebot", "example": "3 €"},
+    "where": {"ask": "Wo gibt es das?", "example": "Samstag auf dem Markt"}
+  },
+  "media": {
+    "hero": {"ask": "Das Produkt, schön hingestellt"},
+    "a": {"ask": "Foto: ein Detail"},
+    "b": {"ask": "Foto: Benutzung oder Herstellung"},
+    "c": {"ask": "Foto: zufriedene Leute"}
+  },
+  "cards": [
+    {"beats": 8, "media": "hero", "move": "in", "frame": {"shape": "arch", "x": 0.5, "y": 0.5, "width": 0.78, "height": 0.56}, "background": {"pattern": "checks", "colors": ["#FFE3EC", "#FFC2D6"]}, "layers": [
+      {"text": "{product}", "y": 0.13, "size": 1.7, "color": "#FF4FA3", "enter": "type"},
+      {"text": "🌼", "x": 0.13, "y": 0.27, "size": 1.5, "rotate": -15, "enter": "pop", "at": 1},
+      {"text": "✨", "x": 0.9, "y": 0.36, "size": 1.2, "enter": "pop", "at": 1.5},
+      {"shape": "badge", "x": 0.76, "y": 0.76, "width": 0.4, "height": 0.225, "color": "#FFD84D", "rotate": 8, "enter": "pop", "at": 2},
+      {"text": "{offer}", "x": 0.76, "y": 0.76, "size": 1.1, "width": 0.28, "font": "clean", "color": "#1B1530", "rotate": 8, "enter": "pop", "at": 2} ] },
+    {"beats": 9, "background": {"pattern": "dots", "colors": ["#BFF0EA", "#FFFFFF"]}, "layers": [
+      {"photo": "a", "shape": "instant", "x": 0.34, "y": 0.24, "width": 0.56, "height": 0.4, "rotate": -7, "enter": "left", "at": 0},
+      {"photo": "b", "shape": "instant", "x": 0.66, "y": 0.46, "width": 0.56, "height": 0.4, "rotate": 6, "enter": "right", "at": 2},
+      {"photo": "c", "shape": "instant", "x": 0.38, "y": 0.69, "width": 0.56, "height": 0.4, "rotate": -4, "enter": "left", "at": 4} ] },
+    {"beats": 7, "media": "hero", "move": "out", "look": "vivid", "layers": [
+      {"text": "Komm vorbei!", "y": 0.16, "size": 1.5, "color": "#FFD84D", "enter": "pop"},
+      {"shape": "rounded", "y": 0.8, "width": 0.86, "height": 0.1, "color": "#FFFFFF", "enter": "bottom", "at": 1},
+      {"text": "{where}", "y": 0.8, "size": 0.62, "width": 0.78, "font": "clean", "color": "#1B1530", "enter": "bottom", "at": 1} ] }
+  ]
+}

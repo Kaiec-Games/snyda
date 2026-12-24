@@ -1,0 +1,19 @@
+{
+  "filmscript": 1,
+  "name": "Vorher / Nachher",
+  "emoji": "🔨",
+  "format": "9:16",
+  "music": "lofi",
+  "media": {
+    "before": {"ask": "So sah es vorher aus"},
+    "work": {"ask": "Die Arbeit, Bild für Bild", "kind": "stopmotion"},
+    "after": {"ask": "Das Ergebnis"}
+  },
+  "cards": [
+    {"beats": 4, "media": "before", "look": "faded", "layers": [
+      {"text": "Vorher", "y": 0.8, "enter": "pop"} ] },
+    {"beats": 8, "media": "work"},
+    {"beats": 5, "media": "after", "look": "vivid", "move": "punch", "layers": [
+      {"text": "Nachher", "y": 0.8, "enter": "pop", "at": 1} ] }
+  ]
+}

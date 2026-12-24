@@ -1,0 +1,24 @@
+{
+  "filmscript": 1,
+  "name": "Day trip",
+  "emoji": "🏞️",
+  "format": "9:16",
+  "music": "summer",
+  "media": {
+    "place": {"ask": "Wide shot: where are you?"},
+    "people": {"ask": "Who is there?"},
+    "detail": {"ask": "A small detail, close up"},
+    "action": {"ask": "Something is moving"},
+    "best": {"ask": "The best moment"}
+  },
+  "cards": [
+    {"beats": 5, "layers": [
+      {"text": "Our day out", "size": 1.6, "enter": "pop"} ] },
+    {"beats": 8, "media": "place", "move": "out"},
+    {"beats": 6, "media": "people"},
+    {"beats": 4, "media": "detail", "move": "in"},
+    {"beats": 6, "media": "action", "move": "punch"},
+    {"beats": 8, "media": "best", "move": "in", "layers": [
+      {"text": "What a day!", "y": 0.8, "enter": "pop", "at": 2} ] }
+  ]
+}

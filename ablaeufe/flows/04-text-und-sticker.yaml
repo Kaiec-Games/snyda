@@ -1,0 +1,38 @@
+# Aufgabe: Text und Sticker auf eine Karte setzen
+# Ziel: Einen Text schreiben, färben und verschieben
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Karte 2", timeout: 8000 }
+- tapOn: "Karte 2"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Karte gewählt, „Text“ und „Sticker“ stehen vorn.
+- takeScreenshot: "1"
+- tapOn: "Text"
+- extendedWaitUntil: { visible: "Text auf dieser Karte", timeout: 4000 }
+- inputText: "Guten Morgen!"
+# Der Text wird in einem Fenster eingetippt.
+- takeScreenshot: "2"
+- tapOn: "OK"
+- waitForAnimationToEnd: { timeout: 3000 }
+# Der Text ist gewählt: Farbe, Effekte, Schrift, Bearbeiten, Duplizieren, Löschen.
+- takeScreenshot: "3"
+- tapOn: "Schrift · Comic"
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Modern"
+- waitForAnimationToEnd: { timeout: 2000 }
+# Jede Schrift zeigt den eigenen Text, nach Kategorien sortiert.
+- takeScreenshot: "4"
+- tapOn: "Zurück"
+- waitForAnimationToEnd: { timeout: 1500 }
+- swipe: { start: "50%,34%", end: "50%,18%", duration: 900 }
+- waitForAnimationToEnd: { timeout: 2000 }
+# Im Bild verschoben. Der runde Griff dreht und skaliert.
+- takeScreenshot: "5"
+- tapOn: "Zurück"
+- tapOn: "Sticker"
+- waitForAnimationToEnd: { timeout: 2000 }
+# Sticker kommen aus Sdigga oder aus der Galerie.
+- takeScreenshot: "6"

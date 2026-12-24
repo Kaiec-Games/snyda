@@ -1,0 +1,41 @@
+# Aufgabe: Eine Vorlage von einer KI schreiben lassen
+# Ziel: Einen Wunsch in eigenen Worten in eine fertige Vorlage verwandeln
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Mit KI erstellen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+# Der Einstieg steht vorn bei den Vorlagen.
+- takeScreenshot: "1"
+- tapOn: "Mit KI erstellen"
+- waitForAnimationToEnd: { timeout: 2000 }
+- tapOn: "z. B. Einladung.*"
+- inputText: "Unser Hund wird zwei, kurz und lustig"
+- hideKeyboard
+- waitForAnimationToEnd: { timeout: 2000 }
+# Wunsch eingeben, kopieren und in einer beliebigen KI-App einfügen.
+- takeScreenshot: "2"
+- tapOn: "Kopieren"
+- tapOn: "Eintippen"
+- waitForAnimationToEnd: { timeout: 2000 }
+- inputText: '{"name":"Hund wird zwei","emoji":"X","music":"pixel","fields":{"who":{"ask":"Wie heißt der Hund?","example":"Bello"}},"media":{"a":{"ask":"Der Hund beim Spielen"}},"cards":[{"beats":4,"background":{"pattern":"checks","colors":["#FFD84D","#FF8A3D"]},"layers":[{"text":"{who} wird 2!","size":1.6,"enter":"pop"}]},{"beats":8,"media":"a","move":"in","frame":{"shape":"heart","width":0.86,"height":0.48},"background":{"pattern":"dots","colors":["#FF4FA3","#FFFFFF"]}}]}'
+- waitForAnimationToEnd: { timeout: 2000 }
+# Die Antwort der KI einfügen (hier zum Zeigen eingetippt).
+- takeScreenshot: "3"
+- tapOn: "OK"
+- extendedWaitUntil: { visible: "0 von 1 gewählt", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Die Vorlage ist da und gespeichert. Snyda fragt nach Clip und Name.
+- takeScreenshot: "4"
+- tapOn: "Der Hund beim Spielen"
+- extendedWaitUntil: { visible: "Video vom .* 00:07", timeout: 8000 }
+- tapOn: "Video vom .* 00:07"
+- runFlow: { when: { visible: "(Hinzufügen|Fertig).*" }, commands: [ { tapOn: "(Hinzufügen|Fertig).*" } ] }
+- extendedWaitUntil: { visible: "1 von 1 gewählt", timeout: 15000 }
+- tapOn: "Film erstellen"
+- extendedWaitUntil: { visible: "Karte 2", timeout: 15000 }
+- tapOn: "Karte 2"
+- waitForAnimationToEnd: { timeout: 8000 }
+# Fertig. Jede Karte lässt sich weiter bearbeiten.
+- takeScreenshot: "5"

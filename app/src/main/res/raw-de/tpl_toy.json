@@ -1,0 +1,21 @@
+{
+  "filmscript": 1,
+  "name": "Trickfilm",
+  "emoji": "🧸",
+  "format": "16:9",
+  "music": "pixel",
+  "media": {
+    "hero": {"ask": "Dein Held kommt (12+ Bilder)", "kind": "stopmotion"},
+    "trouble": {"ask": "Etwas geht schief", "kind": "stopmotion"},
+    "solution": {"ask": "Die Lösung", "kind": "stopmotion"}
+  },
+  "cards": [
+    {"beats": 6, "layers": [
+      {"text": "Das große Abenteuer", "size": 1.6, "enter": "pop"} ] },
+    {"beats": 8, "media": "hero"},
+    {"beats": 8, "media": "trouble"},
+    {"beats": 8, "media": "solution"},
+    {"beats": 6, "layers": [
+      {"text": "Ende", "size": 1.6, "enter": "type"} ] }
+  ]
+}

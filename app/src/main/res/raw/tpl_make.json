@@ -1,0 +1,19 @@
+{
+  "filmscript": 1,
+  "name": "Before & after",
+  "emoji": "🔨",
+  "format": "9:16",
+  "music": "lofi",
+  "media": {
+    "before": {"ask": "How it looked before"},
+    "work": {"ask": "The work, frame by frame", "kind": "stopmotion"},
+    "after": {"ask": "The result"}
+  },
+  "cards": [
+    {"beats": 4, "media": "before", "look": "faded", "layers": [
+      {"text": "Before", "y": 0.8, "enter": "pop"} ] },
+    {"beats": 8, "media": "work"},
+    {"beats": 5, "media": "after", "look": "vivid", "move": "punch", "layers": [
+      {"text": "After", "y": 0.8, "enter": "pop", "at": 1} ] }
+  ]
+}

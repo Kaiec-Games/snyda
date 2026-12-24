@@ -1,0 +1,35 @@
+# Aufgabe: Untertitel erkennen lassen und verbessern
+# Ziel: Gesprochenes automatisch in Einblendungen verwandeln und eine davon korrigieren
+# Start: demo stimme
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Ganzer Film", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: "Untertitel"
+- waitForAnimationToEnd: { timeout: 3000 }
+# Die Stimme ist schon aufgenommen. Einblendungen lassen sich eintippen oder erkennen.
+- takeScreenshot: "1"
+- tapOn: "Automatisch erkennen"
+- extendedWaitUntil: { visible: "Erlauben", timeout: 4000 }
+# Einmalige Frage, bevor Androids Erkennung benutzt wird.
+- takeScreenshot: "2"
+- tapOn: "Erlauben"
+- extendedWaitUntil: { visible: "Erkennen: Deutsch", timeout: 15000 }
+# Danach gibt es einen Knopf für jede Sprache des Telefons.
+- takeScreenshot: "3"
+- tapOn: "Erkennen: Deutsch"
+- extendedWaitUntil: { visible: "Hallo.*", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Jede Einblendung hat eine Zeile mit Zeit und Text.
+- takeScreenshot: "4"
+- tapOn: { text: "Hallo.*" }
+- waitForAnimationToEnd: { timeout: 3000 }
+# Angetippt: Zeitregler, Text ändern, löschen.
+- takeScreenshot: "5"
+- tapOn: "Text"
+- extendedWaitUntil: { visible: "Text der Einblendung", timeout: 4000 }
+# Der Text lässt sich frei ändern.
+- takeScreenshot: "6"
+- tapOn: "OK"

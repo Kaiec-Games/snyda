@@ -1,0 +1,24 @@
+{
+  "filmscript": 1,
+  "name": "Ausflug",
+  "emoji": "🏞️",
+  "format": "9:16",
+  "music": "summer",
+  "media": {
+    "place": {"ask": "Totale: Wo seid ihr?"},
+    "people": {"ask": "Wer ist dabei?"},
+    "detail": {"ask": "Ein kleines Detail, ganz nah"},
+    "action": {"ask": "Etwas bewegt sich"},
+    "best": {"ask": "Der schönste Moment"}
+  },
+  "cards": [
+    {"beats": 5, "layers": [
+      {"text": "Unser Ausflug", "size": 1.6, "enter": "pop"} ] },
+    {"beats": 8, "media": "place", "move": "out"},
+    {"beats": 6, "media": "people"},
+    {"beats": 4, "media": "detail", "move": "in"},
+    {"beats": 6, "media": "action", "move": "punch"},
+    {"beats": 8, "media": "best", "move": "in", "layers": [
+      {"text": "Was für ein Tag!", "y": 0.8, "enter": "pop", "at": 2} ] }
+  ]
+}

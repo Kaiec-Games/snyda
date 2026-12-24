@@ -1,0 +1,36 @@
+{
+  "filmscript": 1,
+  "name": "Magazine",
+  "emoji": "📰",
+  "format": "9:16",
+  "music": "lofi",
+  "fields": {
+    "title": {"ask": "Name of your magazine, one short word", "example": "MOMENTS"},
+    "who": {"ask": "Who or what is it about?", "example": "Grandma’s garden"}
+  },
+  "media": {
+    "cover": {"ask": "Cover: a person, with some space above"},
+    "big": {"ask": "Another strong picture, upright"},
+    "a": {"ask": "Photo: a detail"},
+    "b": {"ask": "Photo: something close up"},
+    "c": {"ask": "Photo: the place"}
+  },
+  "cards": [
+    {"beats": 6, "media": "cover", "move": "out", "look": "faded", "look_amount": 0.5, "layers": [
+      {"text": "{title}", "y": 0.12, "size": 2.6, "width": 0.9, "font": "serif", "color": "#FFFFFF", "enter": "top"},
+      {"shape": "rect", "y": 0.185, "width": 0.88, "height": 0.002, "color": "#FFFFFF", "enter": "left", "at": 1},
+      {"text": "The special issue", "x": 0.94, "y": 0.21, "size": 0.42, "align": "right", "font": "serif", "color": "#FFFFFF", "enter": "fade", "at": 1},
+      {"text": "{who}", "x": 0.06, "y": 0.84, "size": 1, "width": 0.8, "align": "left", "font": "serif", "color": "#FFFFFF", "enter": "type", "at": 1.5} ] },
+    {"beats": 6, "media": "big", "move": "in", "background": "#FFFFFF", "frame": {"shape": "rect", "x": 0.5, "y": 0.54, "width": 0.84, "height": 0.62}, "layers": [
+      {"text": "{who}", "font": "serif", "color": "#1B1530", "x": 0.92, "y": 0.13, "size": 1.2, "width": 0.84, "align": "right", "enter": "right"},
+      {"shape": "rect", "y": 0.19, "width": 0.84, "height": 0.002, "color": "#1B1530", "enter": "left", "at": 0.5},
+      {"text": "Pictures that stay", "font": "serif", "color": "#1B1530", "x": 0.92, "y": 0.89, "size": 0.45, "align": "right", "enter": "fade", "at": 1} ] },
+    {"beats": 7, "background": "#FFFFFF", "layers": [
+      {"photo": "a", "shape": "rect", "x": 0.27, "y": 0.23, "width": 0.42, "height": 0.34, "enter": "top"},
+      {"photo": "b", "shape": "rect", "x": 0.73, "y": 0.33, "width": 0.42, "height": 0.34, "enter": "right", "at": 1},
+      {"photo": "c", "shape": "rect", "x": 0.27, "y": 0.61, "width": 0.42, "height": 0.34, "enter": "bottom", "at": 2},
+      {"text": "Small things, big effect", "font": "serif", "color": "#1B1530", "x": 0.54, "y": 0.64, "size": 0.72, "width": 0.4, "align": "left", "enter": "type", "at": 3} ] },
+    {"beats": 5, "media": "cover", "move": "in", "look": "mono", "layers": [
+      {"text": "To be continued", "y": 0.8, "size": 1.1, "font": "serif", "color": "#FFFFFF", "enter": "fade", "at": 1} ] }
+  ]
+}

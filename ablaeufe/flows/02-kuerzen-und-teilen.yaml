@@ -1,0 +1,37 @@
+# Aufgabe: Einen Clip kürzen und teilen
+# Ziel: Genau die richtige Stelle treffen und den Clip dort in zwei Karten schneiden
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Karte 2", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Der Film ist offen, unten stehen die Werkzeuge für den ganzen Film.
+- takeScreenshot: "1"
+- tapOn: "Karte 2"
+- waitForAnimationToEnd: { timeout: 4000 }
+# Karte 2 ist gewählt. Der Filmstreifen zeigt den ganzen Clip, die Griffe den benutzten Teil.
+- takeScreenshot: "2"
+# Beim Ziehen am rechten Griff zeigt die Vorschau das Bild genau an dieser Stelle.
+# Bild: 3
+- extendedWaitUntil: { notVisible: "0:05,00", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- tapOn: "Ende ein Bild später"
+- tapOn: "Ende ein Bild später"
+# Feinarbeit: Die Pfeile verschieben das Ende um einzelne Bilder.
+- takeScreenshot: "4"
+- swipe: { start: "22%,44%", end: "36%,44%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 3000 }
+# Mit der Suchleiste zu der Stelle, an der geteilt werden soll.
+- takeScreenshot: "5"
+- swipe: { start: "50%,93%", end: "50%,76%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- assertVisible: "Hier teilen"
+# „Hier teilen“ liegt unterhalb des sichtbaren Bereichs, man muss scrollen.
+- takeScreenshot: "6"
+- tapOn: "Hier teilen"
+- waitForAnimationToEnd: { timeout: 5000 }
+- assertVisible: "Karte 4"
+# Aus einer Karte sind zwei geworden, die hintere ist gewählt.
+- takeScreenshot: "7"

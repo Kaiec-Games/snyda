@@ -1,0 +1,21 @@
+# Aufgabe: Karten umsortieren
+# Ziel: Den Hund vor die Katze stellen und es wieder rückgängig machen
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Karte 3", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Ausgangslage: Titel, Katze, Hund. Der Hinweis zum Verschieben steht ganz unten in den Werkzeugen.
+- takeScreenshot: "1"
+# Karte 3 gehalten und nach links gezogen, sie hebt sich dabei an.
+# Bild: 2
+- extendedWaitUntil: { visible: { text: "4,0.s", leftOf: { text: "5,0.s" } }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Losgelassen: Der Hund kommt jetzt vor der Katze. Musik und Vorschau passen sich an.
+- takeScreenshot: "3"
+- tapOn: "Rückgängig"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Rückgängig stellt die alte Reihenfolge wieder her.
+- takeScreenshot: "4"

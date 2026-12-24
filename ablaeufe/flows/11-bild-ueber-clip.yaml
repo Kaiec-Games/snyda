@@ -1,0 +1,26 @@
+# Aufgabe: Ein Bild über einen laufenden Clip legen
+# Ziel: Etwas zeigen, während der Ton des Clips weiterläuft
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Karte 2", timeout: 8000 }
+- tapOn: "Karte 2"
+- waitForAnimationToEnd: { timeout: 6000 }
+- swipe: { start: "22%,44%", end: "32%,44%", duration: 700 }
+- swipe: { start: "50%,93%", end: "50%,76%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- assertVisible: "Bilder darüberlegen"
+# Karte wählen, Stelle suchen und bis „Bilder darüberlegen“ scrollen.
+- takeScreenshot: "1"
+- tapOn: "Bilder darüberlegen"
+- extendedWaitUntil: { visible: "Aus der Galerie wählen", timeout: 5000 }
+- tapOn: "Aus der Galerie wählen"
+- extendedWaitUntil: { visible: "Foto wurde .*", timeout: 8000 }
+- tapOn: { text: "Foto wurde .*", index: 1 }
+- runFlow: { when: { visible: "(Hinzufügen|Fertig).*" }, commands: [ { tapOn: "(Hinzufügen|Fertig).*" } ] }
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Das Foto ist eine eigene Karte mit dem Zeichen „darüber“. Der Clip wurde dort geteilt, sein Ton läuft durch.
+- takeScreenshot: "2"

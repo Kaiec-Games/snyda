@@ -1,0 +1,30 @@
+# Aufgabe: Nur eine Karte besprechen
+# Ziel: Eine Stimme aufnehmen, die am Ende der Karte aufhört und zu ihr gehört
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Karte 2", timeout: 8000 }
+- tapOn: "Karte 2"
+- waitForAnimationToEnd: { timeout: 6000 }
+# Karte 2 ist gewählt. „Stimme“ liegt unterhalb des sichtbaren Bereichs.
+- takeScreenshot: "1"
+- swipe: { start: "50%,93%", end: "50%,76%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- assertVisible: "Stimme"
+# Nach dem Scrollen ist der Knopf da.
+- takeScreenshot: "2"
+- tapOn: "Stimme"
+- waitForAnimationToEnd: { timeout: 2000 }
+# „Stimme · Karte 2“, dazu die Länge, nach der die Aufnahme endet.
+- takeScreenshot: "3"
+- tapOn: "Aufnehmen"
+- extendedWaitUntil: { visible: "Gehört zur Karte", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Die Aufnahme hat am Kartenende gestoppt. Pink heißt: gehört zu dieser Karte.
+- takeScreenshot: "4"
+- tapOn: "Untertitel"
+- waitForAnimationToEnd: { timeout: 3000 }
+# Von hier geht es direkt zu den Untertiteln derselben Karte.
+- takeScreenshot: "5"

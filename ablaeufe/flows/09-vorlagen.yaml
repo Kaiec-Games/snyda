@@ -1,0 +1,40 @@
+# Aufgabe: Eine Vorlage füllen und eine eigene speichern
+# Ziel: Mit einem fertigen Aufbau starten und das Ergebnis wiederverwenden
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Ausflug", timeout: 15000 }
+- tapOn: "Ausflug"
+- extendedWaitUntil: { visible: "0 von 5 gewählt", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Eine Seite für alles, was die Vorlage braucht. Oben läuft der Film schon mit Platzhaltern.
+- takeScreenshot: "1"
+- tapOn: "Alle wählen"
+- extendedWaitUntil: { visible: "Video vom .* 00:08", timeout: 8000 }
+- tapOn: "Video vom .* 00:08"
+- tapOn: "Video vom .* 00:07"
+- runFlow: { when: { visible: "(Hinzufügen|Fertig).*" }, commands: [ { tapOn: "(Hinzufügen|Fertig).*" } ] }
+- extendedWaitUntil: { visible: "2 von 5 gewählt", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Zwei Clips verteilt in der Reihenfolge des Films. Was fehlt, geht auch später.
+- takeScreenshot: "2"
+- tapOn: "Film erstellen"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Der fertige Film liegt als normale Karten vor, freie Plätze sind gelb.
+- takeScreenshot: "3"
+- swipe: { start: "50%,93%", end: "50%,76%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Als Vorlage speichern"
+- waitForAnimationToEnd: { timeout: 2000 }
+- inputText: "Mein Ausflug"
+# Speichern als eigene Vorlage. Der Text erklärt, was hineinkommt.
+- takeScreenshot: "4"
+- tapOn: "OK"
+- tapOn: "Schließen"
+- extendedWaitUntil: { visible: "Vorlagen", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 1500 }
+# Die eigene Vorlage steht auf der Startseite.
+- takeScreenshot: "5"
+- assertVisible: "Mein Ausflug"

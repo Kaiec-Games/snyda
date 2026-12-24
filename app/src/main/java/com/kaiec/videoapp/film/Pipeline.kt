@@ -1,0 +1,345 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package com.kaiec.videoapp.film
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ImageDecoder
+import android.graphics.LinearGradient
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
+import androidx.media3.common.C
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.BaseAudioProcessor
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
+import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.util.Size
+import androidx.media3.effect.FrameDropEffect
+import androidx.media3.effect.MatrixTransformation
+import androidx.media3.effect.RgbMatrix
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.ProgressHolder
+import androidx.media3.transformer.Transformer
+import com.kaiec.videoapp.R
+import com.kaiec.videoapp.music.Composer
+import com.kaiec.videoapp.music.Hit
+import com.kaiec.videoapp.music.RATE
+import com.kaiec.videoapp.music.WavReader
+import com.kaiec.videoapp.music.WavWriter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.nio.ByteBuffer
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * What the effects of a running composition look at. The preview exchanges [film] while it plays, so
+ * texts and effects change without building everything anew. Without [on] only the bare pictures are
+ * shown: then the editor draws the rest itself, where it can be touched.
+ */
+class Live(@Volatile var film: Film, @Volatile var on: Boolean = true)
+
+/** Turns a [Film] into a Media3 Composition. Preview and export both go through [compose]. */
+object Pipeline {
+    /** Raise when Composer changes, so cached pieces are rendered again. */
+    private const val MUSIC_VERSION = 4
+
+    /**
+     * Not in cacheDir: Android empties that whenever storage runs low, even while the player still
+     * reads from it. The date is renewed on every use, so that cleaning up never hits the current file.
+     */
+    private fun generated(c: Context, name: String) = File(c.noBackupFilesDir, "generated/$name").also { if (it.exists()) it.setLastModified(System.currentTimeMillis()) }
+
+    suspend fun music(c: Context, film: Film): File? = withContext(Dispatchers.Default) {
+        val mood = film.mood ?: return@withContext null
+        if (film.durationMs <= 0) return@withContext null
+        val energy = film.energyCurve; val joy = film.joyCurve
+        val id = UUID.nameUUIDFromBytes("$MUSIC_VERSION $mood ${film.seed} ${film.durationMs} $energy $joy".toByteArray())
+        val f = generated(c, "music/$id.wav")
+        if (!f.exists()) {
+            f.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.drop(8)?.forEach { it.delete() }
+            val tmp = File(f.path + ".${newId()}.tmp")
+            val t = System.nanoTime()
+            try { Composer.render(tmp, mood, film.durationMs, film.seed, energy, joy) } catch (e: Exception) { tmp.delete(); throw e }
+            android.util.Log.i("VideoApp", "music: ${film.durationMs} ms film in ${(System.nanoTime() - t) / 1_000_000} ms")
+            tmp.renameTo(f)
+        }
+        f
+    }
+
+    /** Music, voices and noises in one file, or just the music when there is nothing else. */
+    private suspend fun soundtrack(c: Context, film: Film, musicGain: Float, hits: List<Hit>): Pair<File, Float>? {
+        val music = music(c, film)
+        val dir = Films.voiceDir(film.id)
+        val voices = film.spoken().map { it.first }.filter { it.at < film.durationMs && File(dir, it.file).exists() }
+        if (voices.isEmpty() && hits.isEmpty()) return music?.let { it to musicGain }
+        return withContext(Dispatchers.Default) {
+            val id = UUID.nameUUIDFromBytes("${music?.name} $musicGain ${film.durationMs} $voices $hits".toByteArray())
+            val f = generated(c, "mix/$id.wav")
+            if (!f.exists()) {
+                f.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.drop(4)?.forEach { it.delete() }
+                val tmp = File(f.path + ".${newId()}.tmp")
+                val pcm = voices.map { it.file }.distinct().associateWith { Voice.open(File(dir, it)) }
+                val input = music?.let { WavReader(it) }
+                try {
+                    WavWriter(tmp, (film.durationMs * RATE / 1000).toInt()).use { w -> Voice.mix(input?.let { it::read }, musicGain, voices.map { Voice.Take(it, pcm.getValue(it.file)) }, film.durationMs, hits, w::write) }
+                } catch (e: Exception) { tmp.delete(); throw e } finally { input?.close() }
+                tmp.renameTo(f)
+            }
+            f to 1f
+        }
+    }
+
+    /** scale = 1 for export, smaller for a lighter preview, which also brings its own [live]. */
+    suspend fun compose(c: Context, film: Film, scale: Float, live: Live? = null, hits: List<Hit> = film.hits()): Composition {
+        // leave headroom when clips bring their own sound
+        val room = if (film.base.any { it.scene.kind == Kind.VIDEO && it.scene.volume > 0 }) 0.65f else 1f
+        val sound = soundtrack(c, film, film.musicVolume * room, hits.map { it.copy(gain = it.gain * room) })
+        return withContext(Dispatchers.IO) {
+            val w = (film.aspect.w * scale).toInt() / 2 * 2
+            val h = (film.aspect.h * scale).toInt() / 2 * 2
+            // As long as no card covers another, picture and sound of a clip can stay together
+            val apart = film.slots.any { it.over }
+            val picture = EditedMediaItemSequence.Builder(if (apart) setOf(C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO))
+            val now = live ?: Live(film)
+            for (s in film.shots) picture.addItem(item(c, film, now, s, w, h, sound = !apart))
+            val sequences = mutableListOf(picture.build())
+            fun Scene.heard() = kind == Kind.VIDEO && volume > 0 && hasAudio(c, uri!!.toUri())
+            if (apart && film.base.any { it.scene.heard() }) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
+                for (b in film.base) if (b.scene.heard()) addItem(clipSound(c, b.scene, b.at)) else addGap(b.scene.durationMs * 1000)
+            }.build()
+            if (sound != null) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItem(
+                EditedMediaItem.Builder(MediaItem.fromUri(sound.first.toUri())).setDurationUs(film.durationMs * 1000)
+                    .setEffects(Effects(listOf(stereo(sound.second)), emptyList())).build()
+            ).build()
+            Composition.Builder(sequences)
+                .apply { if (live != null || film.look != Look.NONE || film.fx.isNotEmpty() || film.captions.isNotEmpty() || film.shown.any { it.layers.isNotEmpty() || it.window != null || it.fx.isNotEmpty() }) setEffects(Effects(emptyList(), listOf(Veil(now, w, h)))) }
+                .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+                .build()
+        }
+    }
+
+    /** The mixer takes over the format of the first clip, so one mono clip would make the whole film mono. */
+    private fun stereo(gain: Float = 1f) = ChannelMixingAudioProcessor().apply {
+        putChannelMixingMatrix(ChannelMixingMatrix(1, 2, floatArrayOf(gain, gain)))
+        putChannelMixingMatrix(ChannelMixingMatrix(2, 2, floatArrayOf(gain, 0f, 0f, gain)))
+    }
+
+    /** Lets only so much sound through. */
+    private class Exactly(val ms: Long) : BaseAudioProcessor() {
+        private var left = 0L
+        override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat) = inputAudioFormat
+        override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) { left = ms * inputAudioFormat.sampleRate / 1000 * inputAudioFormat.bytesPerFrame }
+        override fun queueInput(inputBuffer: ByteBuffer) {
+            val n = minOf(left, inputBuffer.remaining().toLong()).toInt(); val end = inputBuffer.limit()
+            if (n > 0) { inputBuffer.limit(inputBuffer.position() + n); replaceOutputBuffer(n).put(inputBuffer).flip(); left -= n }
+            inputBuffer.limit(end); inputBuffer.position(end)
+        }
+    }
+
+    /**
+     * The sound of a clip begins with the next whole packet, up to 23 ms late, and slow motion stretches that. At the
+     * beginning of the film it would push back all sound that follows, so that clip gives up as much at its end.
+     */
+    private fun heard(c: Context, s: Scene, atMs: Long): List<AudioProcessor> {
+        val late = if (atMs > 0 || s.speed >= 1f) 0 else runCatching {
+            val x = MediaExtractor()
+            try {
+                x.setDataSource(c, s.uri!!.toUri(), null)
+                x.selectTrack((0 until x.trackCount).first { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/") })
+                x.seekTo(s.startMs * 1000, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                while (x.sampleTime in 0 until s.startMs * 1000) x.advance()
+                ((x.sampleTime / 1000 - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs / 2)
+            } finally { x.release() }
+        }.getOrDefault(0)
+        return listOfNotNull(stereo(s.volume), if (late > 0) Exactly(s.durationMs - late) else null)
+    }
+
+    private val audible = ConcurrentHashMap<Uri, Boolean>()
+    private fun hasAudio(c: Context, uri: Uri) = audible[uri] ?: runCatching {
+        MediaMetadataRetriever().use { it.setDataSource(c, uri); it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null }
+    }.onSuccess { audible[uri] = it }.getOrDefault(false)
+
+    /** The clip or photo behind a card was deleted, or access to it is gone. */
+    private fun lost(c: Context, s: Scene) = s.uri != null && runCatching { c.contentResolver.openAssetFileDescriptor(s.uri.toUri(), "r")!!.close() }.isFailure
+    suspend fun lost(c: Context, film: Film): Int = withContext(Dispatchers.IO) { film.shown.count { lost(c, it) } }
+
+    /** What to tell the user about an error; a full phone is the one they can do something about. */
+    fun why(c: Context, e: Throwable): String {
+        val all = generateSequence(e) { it.cause }.take(8).toList()
+        return if (all.any { "ENOSPC" in it.message.orEmpty() || "No space left" in it.message.orEmpty() }) c.getString(R.string.no_space) else all.last().message ?: e.javaClass.simpleName
+    }
+
+    /** Leftovers of work that was interrupted when the app was closed. */
+    fun cleanUp(c: Context) {
+        File(c.noBackupFilesDir, "generated").walk().filter { ".tmp" in it.name }.forEach { it.delete() }
+        File(c.cacheDir, "export").listFiles()?.forEach { it.delete() }
+    }
+
+    private fun clip(s: Scene) = EditedMediaItem.Builder(MediaItem.Builder().setUri(s.uri).setClippingConfiguration(
+        MediaItem.ClippingConfiguration.Builder().setStartPositionMs(s.startMs).setEndPositionMs(s.endMs).build()
+    ).build()).setDurationUs(s.sourceMs * 1000).apply { if (s.speed != 1f) setSpeed(ConstantSpeed(s.speed)) }
+
+    private fun clipSound(c: Context, s: Scene, atMs: Long) = clip(s).setRemoveVideo(true).setEffects(Effects(heard(c, s, atMs), emptyList())).build()
+
+    /** Crop, turn, mirror and all movement in one go, sampled from the full source so zooming stays sharp. */
+    private class FramingEffect(val live: Live, val s: Scene, val w: Int, val h: Int, val clock: Clock) : MatrixTransformation {
+        private var base = FloatArray(6)
+        private val m = Matrix()
+        private var iw = 1f; private var ih = 1f
+        private val area = s.area(w.toFloat(), h.toFloat())
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            iw = inputWidth / 2f; ih = inputHeight / 2f
+            base = (if (s.kind == Kind.TITLE || s.kind == Kind.EMPTY) Framing() else s.framing).affine(inputWidth.toFloat(), inputHeight.toFloat(), area.width(), area.height())
+            return Size(w, h)
+        }
+        override fun getMatrix(presentationTimeUs: Long) = m.apply {
+            val film = live.film; val card = film.scenes.find { it.id == s.id }
+            // a full picture is a little larger when it moves, so that its edges stay out of sight
+            val z = s.move.zoom(clock.ms(presentationTimeUs), clock.durationMs) * if (s.window == null) film.margin(card) else 1f
+            val v = base; val ow = w / 2f; val oh = h / 2f
+            setValues(floatArrayOf(v[0] * z, v[1] * z, v[2] * z + area.centerX() - ow, v[3] * z, v[4] * z, v[5] * z + area.centerY() - oh, 0f, 0f, 1f))
+            if (live.on) film.sway(card, presentationTimeUs / 1000).let { g -> postScale(g.scale, g.scale); postRotate(g.turn); postTranslate(g.x * minOf(w, h), g.y * minOf(w, h)) }
+            // GL coordinates run from -1 to 1 with y pointing up
+            preScale(iw, -ih); postScale(1 / ow, -1 / oh)
+        }
+    }
+
+    /** Time since a card began, also when only a piece of it is seen. */
+    private class Clock(val itemAtMs: Long, val offsetMs: Long, val durationMs: Long) { fun ms(us: Long) = us / 1000 - itemAtMs + offsetMs }
+
+    private class ConstantSpeed(val s: Float) : SpeedProvider {
+        override fun getSpeed(timeUs: Long) = s
+        override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
+    }
+
+    private fun item(c: Context, film: Film, live: Live, shot: Film.Shot, w: Int, h: Int, sound: Boolean): EditedMediaItem {
+        val card = shot.scene; val slot = film.slots.first { it.scene.id == card.id }
+        // one missing clip must not keep the whole film from playing
+        val s = if (lost(c, card)) card.copy(kind = Kind.TITLE, uri = null, startMs = 0, endMs = card.durationMs) else card
+        val fx = mutableListOf<Effect>()
+        // time-lapse would otherwise bring every picture of the source, hundreds in a second
+        if (s.isClip && s.speed > 1f) fx += FrameDropEffect.createDefaultFrameDropEffect(30f)
+        fx += FramingEffect(live, s, w, h, Clock(shot.at, shot.at - slot.at, slot.scene.durationMs))
+        if (s.look != Look.NONE) { val m = s.look.gl(s.lookAmount); fx += RgbMatrix { _, _ -> m } }
+        val media = MediaItem.Builder()
+        val b = if (s.isClip) clip(s).setRemoveAudio(!sound || s.volume == 0f || s.kind == Kind.STOPMOTION) else {
+            val own = s.kind == Kind.TITLE || s.kind == Kind.EMPTY
+            val uri = if (own) titleFile(c, s, w, h).toUri() else s.uri!!.toUri()
+            media.setUri(uri).setImageDurationMs(s.durationMs)
+                .setMimeType(if (own) MimeTypes.IMAGE_PNG else c.contentResolver.getType(uri))
+            EditedMediaItem.Builder(media.build()).setDurationUs(s.durationMs * 1000).setFrameRate(30)
+        }
+        return b.setEffects(Effects(if (s.kind == Kind.VIDEO && sound) heard(c, s, shot.at) else emptyList(), fx)).build()
+    }
+
+    /** Stands in for a clip that is still missing; movement can be seen on it. */
+    private val BLANK = Backdrop(Pattern.CHECKS, 0xFF3A2C66.toInt(), 0xFF46367A.toInt())
+
+    private fun titleBackground(s: Scene, w: Int, h: Int): Bitmap = createBitmap(w, h).also {
+        val b = if (s.kind == Kind.EMPTY) BLANK else s.back
+        if (b != null) Shapes.paint(b, Canvas(it), w.toFloat(), h.toFloat())
+        else Canvas(it).drawPaint(Paint().apply {
+            shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0xFFFF4FA3.toInt(), 0xFF8B5CF6.toInt(), 0xFF2EE6F5.toInt()), null, Shader.TileMode.CLAMP)
+        })
+    }
+
+    private fun titleFile(c: Context, s: Scene, w: Int, h: Int): File {
+        val b = if (s.kind == Kind.EMPTY) BLANK else s.back
+        val f = generated(c, "titles/bg-${w}x$h${b?.let { "-${it.pattern}-${it.a}-${it.b}" } ?: ""}.png")
+        if (!f.exists()) {
+            f.parentFile?.mkdirs()
+            f.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.drop(40)?.forEach { it.delete() }
+            f.outputStream().use { titleBackground(s, w, h).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return f
+    }
+
+    // ---- reading media ----------------------------------------------------------------------
+
+    suspend fun probe(c: Context, uri: Uri): Medium? = withContext(Dispatchers.IO) {
+        runCatching { c.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        if (c.contentResolver.getType(uri)?.startsWith("image/") == true) Medium(uri.toString(), 0) else durationOf(c, uri)?.let { Medium(uri.toString(), it) }
+    }
+
+    suspend fun import(c: Context, uri: Uri, like: Scene? = null): Scene? = probe(c, uri)?.let { m -> (like ?: Scene(kind = Kind.EMPTY, endMs = if (m.ms > 0) m.ms else 3000)).with(m) }
+
+    fun durationOf(c: Context, uri: Uri): Long? = runCatching {
+        MediaMetadataRetriever().use { it.setDataSource(c, uri); it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() }
+    }.getOrNull()
+
+    /** The unedited picture; turning, cropping and filters are applied when it is drawn. */
+    suspend fun thumb(c: Context, s: Scene, atMs: Long, aspect: Aspect, side: Int = 320): Bitmap? = withContext(Dispatchers.IO) {
+        runCatching {
+            when (s.kind) {
+                Kind.VIDEO, Kind.STOPMOTION -> MediaMetadataRetriever().use {
+                    it.setDataSource(c, s.uri!!.toUri()); it.getScaledFrameAtTime(atMs * 1000, if (side > 320 || s.kind == Kind.STOPMOTION) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side, side)
+                }
+                Kind.PHOTO -> ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.contentResolver, s.uri!!.toUri())) { d, info, _ ->
+                    d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    d.setTargetSampleSize((minOf(info.size.width, info.size.height) / side).coerceAtLeast(1))
+                }
+                Kind.TITLE -> titleBackground(s, aspect.w / 5, aspect.h / 5)
+                Kind.EMPTY -> null
+            }
+        }.getOrNull()
+    }
+
+    // ---- writing ----------------------------------------------------------------------------
+
+    /** Runs a Transformer export; call on the main thread. */
+    suspend fun export(c: Context, comp: Composition, out: File, onProgress: (Int) -> Unit = {}): Unit = coroutineScope {
+        out.parentFile?.mkdirs()
+        var done: ((Result<Unit>) -> Unit)? = null
+        val t = Transformer.Builder(c).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) { done?.invoke(Result.success(Unit)) }
+                override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { done?.invoke(Result.failure(e)) }
+            }).build()
+        val poll = launch {
+            val p = ProgressHolder()
+            while (true) { if (t.getProgress(p) == Transformer.PROGRESS_STATE_AVAILABLE) onProgress(p.progress); delay(150) }
+        }
+        try {
+            suspendCancellableCoroutine { k ->
+                done = { r -> r.fold({ k.resume(Unit) }, { k.resumeWithException(it) }) }
+                t.start(comp, out.absolutePath)
+            }
+        } catch (e: Exception) { if (e is CancellationException) t.cancel(); out.delete(); throw e } finally { poll.cancel() }
+    }
+
+    /** Stop motion frames become one clip, so preview and trimming treat them like any video. */
+    suspend fun renderFrames(c: Context, dir: File, frames: List<Frame>, fps: Int, out: File, onProgress: (Int) -> Unit) {
+        val items = frames.map {
+            val ms = it.lasts(fps)
+            EditedMediaItem.Builder(MediaItem.Builder().setUri(File(dir, it.file).toUri()).setMimeType(MimeTypes.IMAGE_JPEG).setImageDurationMs(ms).build())
+                .setDurationUs(ms * 1000).setFrameRate(fps).build()
+        }
+        export(c, Composition.Builder(EditedMediaItemSequence.withVideoFrom(items)).build(), out, onProgress)
+    }
+}

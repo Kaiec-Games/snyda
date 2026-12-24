@@ -1,0 +1,18 @@
+{
+  "filmscript": 1,
+  "name": "Slow motion",
+  "emoji": "🐌",
+  "format": "9:16",
+  "music": "wide",
+  "media": {
+    "clip": {"ask": "One clip with movement, like a dance or a jump, 10 seconds or more"}
+  },
+  "cards": [
+    {"beats": 1, "media": "clip", "speed": 2, "move": "punch", "look": "stage", "volume": 0},
+    {"beats": 5, "media": "clip", "speed": 0.4, "move": "in", "look": "stage", "volume": 0},
+    {"beats": 1, "media": "clip", "speed": 2, "move": "punch", "look": "warm", "volume": 0},
+    {"beats": 5, "media": "clip", "speed": 0.4, "move": "out", "look": "warm", "volume": 0},
+    {"beats": 1, "media": "clip", "speed": 2, "move": "punch", "look": "mono", "volume": 0},
+    {"beats": 5, "media": "clip", "speed": 0.4, "move": "in", "look": "mono", "volume": 0}
+  ]
+}

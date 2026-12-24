@@ -1,0 +1,44 @@
+# Aufgabe: Eine eigene Vorlage weitergeben
+# Ziel: Anderen eine Vorlage schicken oder als QR-Code zeigen, ohne Server
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Ausflug", timeout: 15000 }
+- tapOn: "Ausflug"
+- extendedWaitUntil: { visible: "0 von 5 gewählt", timeout: 8000 }
+- tapOn: "Film erstellen"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- swipe: { start: "50%,93%", end: "50%,76%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Als Vorlage speichern"
+- waitForAnimationToEnd: { timeout: 2000 }
+- inputText: "Mein Ausflug"
+- tapOn: "OK"
+- tapOn: "Schließen"
+- extendedWaitUntil: { visible: "Mehr zu Mein Ausflug", timeout: 8000 }
+- tapOn: "Mehr zu Mein Ausflug"
+- waitForAnimationToEnd: { timeout: 1500 }
+# Die drei Punkte an der eigenen Vorlage.
+- takeScreenshot: "1"
+- tapOn: "Teilen"
+- extendedWaitUntil: { visible: "Als Datei schicken", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+# Vor dem Teilen steht da, was mitgeht und was auf dem Telefon bleibt.
+- takeScreenshot: "2"
+- tapOn: "QR-Code zeigen"
+- extendedWaitUntil: { visible: "Auf dem anderen Telefon.*", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+# Der Code enthält die ganze Vorlage, das geht auch ohne Netz.
+- takeScreenshot: "3"
+- back
+- tapOn: "Als Datei schicken"
+- extendedWaitUntil: { visible: "Mein Ausflug.filmscript", timeout: 10000 }
+- back
+- tapOn: "Schließen"
+- tapOn: "Empfangen"
+- extendedWaitUntil: { visible: "Datei öffnen", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+# Empfangen: Code scannen oder Datei öffnen. Dateien aus Messengern öffnen Snyda auch direkt.
+- takeScreenshot: "4"

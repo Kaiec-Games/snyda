@@ -1,0 +1,93 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository.
+
+## Project
+
+Snyda is an Android app for making short films from clips, photos and stop motion. Kotlin with Jetpack Compose, single module `:app`, minSdk 29, targetSdk 36, Media3 for playback and export, CameraX for the camera. Licensed GPL-3.0-or-later. The applicationId `com.kaiec.videoapp` is fixed because it is the store ID.
+
+Rules the code depends on:
+- **Offline.** The manifest removes `INTERNET`. No server, no analytics, no ads. A feature that contacts anyone (so far only the phone's speech recognition) is off until the user allows it in the app, and everything else must work without it.
+- **Cards, not a timeline.** Whatever belongs to a shot is stored in its card and moves with it.
+- **Simple surface.** Whatever there is a lot of (effects, fonts, music) goes into the browser (`ui/Browser.kt`) as a tile, never as another button in the tools. Of an effect only its strength is visible, the rest is under "More". No manual keyframes.
+- **A set value is shown by highlighting its button**, not by repeating it as text.
+- **Preview = export.** Both use the same code, and every effect is a function of film time.
+- **Everything taken in the app ends up in the gallery**, discarded shots included.
+- **Flashes at most every 350 ms** (three per second is the limit for people with epilepsy), even if a template asks for more.
+- **No brand names and no references to other products** in the interface, texts, code, comments, templates or commit messages. Exceptions: license credits, technical identifiers, and naming the provider where users give consent or read about privacy.
+- **No third-party material without a clear license.** Music and sounds are computed, test pictures come from `store/demo/media`.
+- Plain wording: no puns, slogans or mascot.
+
+## Build & run
+
+Needs JDK 17 or 21:
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+./gradlew :app:testReleaseUnitTest   # also writes hoerproben/*.wav to listen to
+./gradlew :app:assembleRelease       # shrunk with R8
+./gradlew :app:bundleRelease         # for the store
+./gradlew :app:assembleProbe         # same shrunk code, but the flows can put films into it
+```
+
+Release signing uses `SNYDA_UPLOAD_*` from `~/.gradle/gradle.properties`, otherwise the debug key. `-PsideBySide` appends `.test` to the package ID, so a build fits beside the one from the store. Bump `versionCode` for every upload. Debug builds compute music many times slower.
+
+## Checking a change
+
+- **Unit tests** cover the model, the template language, captions, music and sharing.
+- **Flows** (`ablaeufe/`): `aufnehmen.sh` plays all user flows with [Maestro](https://maestro.dev) on one emulator (AVD `Klappe_Test`, or set `AVD`; phone language German) and takes screenshots; `aufnehmen.sh 02 07` only some. Before a release run them on the shrunk code: `APK=../app/build/outputs/apk/probe/app-probe.apk ablaeufe/aufnehmen.sh`. They clear `DCIM/Snyda` and `Movies/Snyda` on that emulator. The emulator's gallery needs two videos of 8 and 7 seconds (`ablaeufe/start/*.mp4`).
+- In `flows/*.yaml` the comment above `takeScreenshot` is the caption of the picture; `seite.py` builds a page from them. `gesten/` holds and drags via adb, which Maestro can't.
+
+## Languages
+
+English (`res/values`) and German (`res/values-de`), templates in `res/raw` and `res/raw-de`. No interface text in Kotlin; every string goes into both.
+
+## Architecture
+
+**Model.** `film/Film.kt` is immutable and free of Android, therefore testable. `film/Store.kt` saves films as `film.json` and cleans up unused files, `EditorViewModel` adds undo.
+
+**Preview and export.** `film/Pipeline.kt` builds the Media3 composition for both. `Preview` is the player, `Cinema` the full-screen one, `Trim` cuts with the picture at the cut (own player, because the preview only knows the part in use). Media3 counts time inside a clip's effects from the start of the film, not of the clip.
+
+**Drawing.** `Painter` draws everything that lies on the pictures, in the player and export (as a texture in `Veil`) and in the editor. While the film runs, the player shows it all; when it stands still, the player shows the bare picture (`Live.on`) and the editor draws on top what can be touched. Texts and effects reach the running player through `Live.film` without rebuilding it. `Veil` replaces Media3's overlay, which darkens translucent colours.
+
+**Framing and looks.** `Framing.affine` (`film/Look.kt`) is the only place that computes how a picture sits in the frame. Filters are own colour matrices. `Move` is computed in `Pipeline.FramingEffect`.
+
+**Effects** (`film/Fx.kt`). Layer, card and film each have a list `fx`; layers also `enter`/`leave`/`ease`/`pace`; layers and cards a `sound`. `beat` follows the big drum (`Composer.kicks`, the same patterns it plays from).
+
+**Shaders** (`film/Lens.kt`). Effects with `Effect.pass` change the picture itself. `PICTURE` runs before the texts so they stay readable, `ALL` over everything. Each combination gets its own program, unused ones cost nothing. `Fx.optic` says how strong an effect is at a moment; randomness comes from film time (`chance`). `Lab` renders the tiles of the browser with the same shaders. On layers, `Layers` draws glitch, fringes, shine and blur itself.
+
+**Shapes** (`film/Shapes.kt`). `Scene.window` shows a card's picture in a shape; the backdrop is drawn over it with a hole. Photos in shapes are layers (`Layer.shape` + `image`), a video becomes a still.
+
+**Music and sounds** (`music/`). `Synth` makes tones, `Composer` pieces, `Sfx` the sounds, `Wav` files. Music and voice are computed bar by bar and never held in memory as a whole, or films over a minute crash. After changes raise `MUSIC_VERSION` in `Pipeline.kt` (cache). Sounds with `loop` last as long as their card or layer, those with `lead` end exactly when it appears.
+
+**Voice** (`film/Voice.kt`, `Film.spoken`). There is one running track (`Film.speech`, film time) and pieces pinned to a card (`Scene.speech`, relative to its start). `pinSpeech`/`unpinSpeech` convert between them and cut in pauses. Recording with a card selected is for that card and stops at its end. A new recording replaces what was heard there. Pinned pieces win over the track. Recordings are 16 bit, mono, 44.1 kHz, no header.
+
+**Pictures over a clip** (`Scene.over`, `Film.slots`). Such a card covers the start of the next one and takes no film time of its own.
+
+**Stop motion** (`stopmotion/`). Pictures are rendered into a clip. Each `Frame` can have its own time, otherwise `fps` applies. Cuts fall between frames only (`Scene.edges`); shooting on continues with the frames left after the cut (`usedFrames`).
+
+**Camera** (`ui/CaptureScreen.kt`, `film/Gallery.kt`). One for all places. With `Shot`s it goes from place to place, shows wish and length and stops by itself. The app stays upright, a sensor notices phones held sideways. While filming, the preview must be 16:9 like the video, or both show different parts. Recordings go straight to `DCIM/Snyda` and the film points there; finished films go to `Movies/Snyda`.
+
+**Captions** (`film/Captions.kt`). A `Cue` belongs to a recording (its time) or, where nobody speaks, to a card. `Film.captions` computes film times. A cut can split a cue, so it keeps its word times. A cue without words means: something was said but not understood. `Film.caption` is only look and place, `null` = hidden.
+
+**Recognition** (`film/Recogniser.kt`). Only services that work on the device, from Android 13, word times from 14. Order: Android's own on-device choice, then `com.google.android.as` and `com.google.android.tts`; others are never used because they might send the voice away. Peculiarities: one `SpeechRecognizer` for the whole run, `EXTRA_SEGMENTED_SESSION` (or only the last part arrives), and clear pauses are recognised separately (or words after them go missing). `tts` can't list its languages (error 14) and reports a missing one only when started (error 13); its download window has to be opened by the app (`Recogniser.loader`).
+
+**Templates and Filmscript** (`film/Script.kt`, `res/raw/guide.txt`). A template is a film with empty cards (`Kind.EMPTY`); cards with the same `slot` share one clip that runs on from card to card. The language is JSON; the guide is both the instruction for an AI and the description of the language, and `ScriptTest` checks that it fits the reader. Unknown things are left out and noted in English. Change reader, guide and test together; raise `filmscript` only if old templates would be read differently. `Script.write` is the way back. Not in the guide, because an AI doesn't need them: `author`, `license`, `variation`, `music_volume`, `over`, `"width": "auto"` and `stickers`.
+
+**Sharing** (`film/Share.kt`, `ui/ShareScreens.kt`, `ReceiveActivity`). As `.filmscript` (plain JSON) or QR code (`FILMSCRIPT1:` + Base45 + Deflate). Larger templates and those with stickers go as a file only. Receivers look first and add then.
+
+**Stickers from Sdigga.** Snyda starts `com.kaiec.stickerapp.action.PICK_STICKER` and gets a sticker's URI back.
+
+## Security and data
+
+- Only the launcher and `ReceiveActivity` are exported; the latter takes foreign templates, `content://` only. No backup, no device transfer.
+- File names in `film.json` are checked (`safe()`). Shared templates are never read as `film.json`, only through `Script`: numbers and sizes are limited, stickers are decoded and saved anew under own names.
+- Leaving a film deletes unused recordings, pictures and clip permissions (`Store.clean`). Spoken text never goes into the log.
+
+## Fonts and libraries
+
+A new font needs: the file, an entry in `Style`, two names, a word in `guide.txt`, its license in `lizenzen/` and a line in `ui/AboutScreen.kt`. A new library: the last two.
+
+## Store assets
+
+`store/listing.md` holds the texts (en-US, de-DE). `make.sh` draws icon and banners, `screens.sh` takes the screenshots from the demo film in `demo/`, `check.py` checks lengths and sizes. Needs headless Chrome, ffmpeg and ImageMagick.

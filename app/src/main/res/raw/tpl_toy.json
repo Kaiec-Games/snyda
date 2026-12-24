@@ -1,0 +1,21 @@
+{
+  "filmscript": 1,
+  "name": "Toy film",
+  "emoji": "🧸",
+  "format": "16:9",
+  "music": "pixel",
+  "media": {
+    "hero": {"ask": "Your hero enters (12+ frames)", "kind": "stopmotion"},
+    "trouble": {"ask": "Something goes wrong", "kind": "stopmotion"},
+    "solution": {"ask": "The solution", "kind": "stopmotion"}
+  },
+  "cards": [
+    {"beats": 6, "layers": [
+      {"text": "The big adventure", "size": 1.6, "enter": "pop"} ] },
+    {"beats": 8, "media": "hero"},
+    {"beats": 8, "media": "trouble"},
+    {"beats": 8, "media": "solution"},
+    {"beats": 6, "layers": [
+      {"text": "The End", "size": 1.6, "enter": "type"} ] }
+  ]
+}

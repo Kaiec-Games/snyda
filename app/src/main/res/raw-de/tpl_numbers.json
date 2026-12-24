@@ -1,0 +1,33 @@
+{
+  "filmscript": 1,
+  "name": "In Zahlen",
+  "emoji": "📈",
+  "format": "9:16",
+  "music": "hero",
+  "fields": {
+    "title": {"ask": "Worum geht es?", "example": "Unser Vereinsjahr"},
+    "n1": {"ask": "Eine Zahl, die Eindruck macht", "example": "1.250 km"},
+    "t1": {"ask": "Was bedeutet sie?", "example": "zusammen geradelt"},
+    "n2": {"ask": "Noch eine Zahl", "example": "480 €"},
+    "t2": {"ask": "Was bedeutet sie?", "example": "für die Jugend gesammelt"}
+  },
+  "media": {
+    "open": {"ask": "Ein Clip zum Anfang, der alles zeigt"},
+    "a": {"ask": "Clip oder Foto zur ersten Zahl"},
+    "b": {"ask": "Clip oder Foto zur zweiten Zahl"},
+    "team": {"ask": "Foto: alle zusammen"}
+  },
+  "cards": [
+    {"beats": 8, "media": "open", "move": "out", "look": "stage", "look_amount": 0.7, "effects": [{"effect": "vignette", "amount": 0.7}], "layers": [
+      {"text": "{title}", "y": 0.45, "size": 1.5, "width": 0.86, "font": "modern", "color": "#FFFFFF", "enter": "type", "sound": "keys", "at": 1, "effects": ["shadow"]} ] },
+    {"beats": 8, "media": "a", "move": "in", "look": "faded", "layers": [
+      {"text": "{n1}", "y": 0.42, "size": 2.2, "width": 0.88, "font": "poster", "color": "#FFD84D", "enter": "pop", "sound": "tick", "at": 1, "effects": [{"effect": "count", "amount": 0.4}, "shadow"]},
+      {"text": "{t1}", "y": 0.59, "size": 0.95, "width": 0.8, "font": "modern", "color": "#FFFFFF", "enter": "bottom", "at": 3, "effects": ["shadow"]} ] },
+    {"beats": 8, "media": "b", "move": "in", "look": "faded", "layers": [
+      {"text": "{n2}", "y": 0.42, "size": 2.2, "width": 0.88, "font": "poster", "color": "#2EE6F5", "enter": "pop", "sound": "tick", "at": 1, "effects": [{"effect": "count", "amount": 0.4}, "shadow"]},
+      {"text": "{t2}", "y": 0.59, "size": 0.95, "width": 0.8, "font": "modern", "color": "#FFFFFF", "enter": "bottom", "at": 3, "effects": ["shadow"]} ] },
+    {"beats": 8, "background": {"pattern": "gradient", "colors": ["#1B1040", "#3B1A78"]}, "energy": 1, "layers": [
+      {"photo": "team", "shape": "circle", "x": 0.5, "y": 0.4, "width": 0.78, "height": 0.44, "enter": "spin", "ease": "back", "sound": "swish", "effects": [{"effect": "ring", "amount": 0.6}]},
+      {"text": "Danke!", "y": 0.77, "size": 2, "font": "loud", "color": "#FFD84D", "enter": "stamp", "ease": "bounce", "sound": "boom", "at": 3, "effects": [{"effect": "pulse", "amount": 0.3, "on_beat": true}]} ] }
+  ]
+}

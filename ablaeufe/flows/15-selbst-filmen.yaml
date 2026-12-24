@@ -1,0 +1,52 @@
+# Aufgabe: Eine Vorlage direkt mit der Kamera füllen
+# Ziel: Clips passend zu den Karten filmen, ohne die App zu verlassen
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Ausflug", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+# „Aufnehmen“ beginnt einen freien Film mit der Kamera. Hier geht es mit einer Vorlage weiter.
+- takeScreenshot: "1"
+- tapOn: "Ausflug"
+- extendedWaitUntil: { visible: "0 von 5 gewählt", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Die Kamera an jeder Zeile nimmt für diesen Platz auf, „Alle aufnehmen“ geht alle der Reihe nach durch.
+- takeScreenshot: "2"
+- tapOn: "Alle aufnehmen"
+- extendedWaitUntil: { visible: "1 von 5", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+# Was gebraucht wird, wie lang und in welchem Format, steht schon fest.
+- takeScreenshot: "3"
+- tapOn: "Video aufnehmen"
+- extendedWaitUntil: { visible: "Nehmen", timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+# Die Aufnahme stoppt von selbst, läuft in Schleife und liegt schon in der Galerie.
+- takeScreenshot: "4"
+- tapOn: "Nehmen"
+- extendedWaitUntil: { visible: "2 von 5", timeout: 8000 }
+- tapOn: "Foto"
+- tapOn: "Foto aufnehmen"
+- extendedWaitUntil: { visible: "Nehmen", timeout: 15000 }
+- tapOn: "Nehmen"
+- extendedWaitUntil: { visible: "3 von 5", timeout: 8000 }
+- tapOn: "Schließen"
+- extendedWaitUntil: { visible: "2 von 5 gewählt", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Schließen geht jederzeit, der Rest lässt sich später filmen oder wählen.
+- takeScreenshot: "5"
+- tapOn: "Film erstellen"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: "Ein kleines Detail, ganz nah"
+- extendedWaitUntil: { visible: "Filmen oder fotografieren", timeout: 5000 }
+- waitForAnimationToEnd: { timeout: 1500 }
+# Auch im Film fragt jede leere Karte: Kamera oder Galerie? Das Plus hinter den Karten bietet beides auch an.
+- takeScreenshot: "6"
+- tapOn: "Filmen oder fotografieren"
+- extendedWaitUntil: { visible: "Video aufnehmen", timeout: 8000 }
+- tapOn: "Video aufnehmen"
+- extendedWaitUntil: { visible: "Nehmen", timeout: 20000 }
+- tapOn: "Nehmen"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- assertNotVisible: "Ein kleines Detail, ganz nah"

@@ -1,0 +1,32 @@
+# Aufgabe: Die Musik an den Film anpassen
+# Ziel: Mit Kurven bestimmen, wo die Musik ruhig und wo sie voll ist
+# Start: demo
+appId: com.kaiec.videoapp
+---
+- launchApp
+- tapOn: "Unser Tag"
+- extendedWaitUntil: { visible: "Energie", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Unter jeder Karte ein Punkt: unten spielt ein Instrument allein, oben spielen alle.
+- takeScreenshot: "1"
+- swipe: { start: "38%,66%", end: "38%,70%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Den Punkt unter Karte 2 nach unten gezogen: Dort wird es ruhig.
+- takeScreenshot: "2"
+- tapOn: "Stimmung"
+- waitForAnimationToEnd: { timeout: 3000 }
+# Die zweite Kurve: unten dramatisch, oben fröhlich.
+- takeScreenshot: "3"
+- tapOn: "Musik · Sommer"
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Fröhlich"
+- tapOn: "Lagerfeuer"
+- waitForAnimationToEnd: { timeout: 8000 }
+# Elf Stile nach Stimmung sortiert. Antippen spielt sofort, „Neue Variante“ macht ein anderes Stück im selben Stil.
+- takeScreenshot: "4"
+- tapOn: "Auf den Takt schneiden"
+- waitForAnimationToEnd: { timeout: 8000 }
+- tapOn: "Zurück"
+- waitForAnimationToEnd: { timeout: 3000 }
+# Die Kartenlängen passen jetzt zum Takt (vorher 2,5 / 5,0 / 4,0 s).
+- takeScreenshot: "5"

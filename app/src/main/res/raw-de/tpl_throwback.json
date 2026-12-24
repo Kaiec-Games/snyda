@@ -1,0 +1,19 @@
+{
+  "filmscript": 1,
+  "name": "Damals und heute",
+  "emoji": "📼",
+  "format": "9:16",
+  "music": "funk",
+  "fields": {"year": {"ask": "In welchem Jahr geht es los?", "example": "1998"}, "topic": {"ask": "Worum geht es?", "example": "Unsere Straße"}},
+  "media": {"then": {"ask": "Etwas von damals, 8 Sekunden oder mehr: ein altes Foto ganz nah, ein altes Ding"}, "now": {"ask": "Derselbe Ort oder dieselbe Person heute"}, "detail": {"ask": "Ein Detail von heute, das dir gefällt"}, "me": {"ask": "Du, jetzt gerade"}},
+  "cards": [
+    {"beats": 6, "media": "then", "move": "in", "volume": 0, "energy": 0.1, "effects": [{"effect": "oldfilm", "amount": 0.85}], "sound": "projector", "layers": [{"text": "{year}", "y": 0.72, "size": 2.2, "font": "typewriter", "color": "#FFF6E0", "enter": "type", "sound": "keys", "at": 1}]},
+    {"beats": 4, "media": "then", "volume": 0, "energy": 0.3, "effects": [{"effect": "tape", "amount": 0.8}], "layers": [{"text": "▶ PLAY", "x": 0.08, "y": 0.12, "size": 0.9, "width": 0.6, "align": "left", "font": "pixel", "color": "#FFFFFF"}, {"text": "{topic}", "y": 0.78, "size": 1.3, "width": 0.86, "font": "loud", "color": "#FFD84D", "enter": "pop", "at": 1}]},
+    {"beats": 2, "media": "then", "speed": 2, "volume": 0, "energy": 0.4, "effects": [{"effect": "glitch", "amount": 0.9}, {"effect": "split", "amount": 0.5}], "sound": "glitch"},
+    {"beats": 2, "background": "#0E0A1F", "energy": 0.2, "layers": [{"text": "HEUTE", "y": 0.5, "size": 2.4, "width": 0.9, "font": "poster", "color": "#FFFFFF", "enter": "fade", "effects": [{"effect": "glitch", "amount": 0.7}, {"effect": "split", "amount": 0.5}]}]},
+    {"beats": 4, "media": "now", "move": "punch", "energy": 1, "sound": "riser", "effects": [{"effect": "blur", "amount": 0.9}, {"effect": "bloom", "amount": 0.4}], "layers": [{"text": "{topic}", "y": 0.8, "size": 1.4, "width": 0.86, "font": "loud", "color": "#FFFFFF", "enter": "right", "ease": "back", "sound": "impact", "effects": [{"effect": "blur", "amount": 0.7}]}]},
+    {"beats": 4, "media": "detail", "move": "in", "energy": 0.9, "effects": [{"effect": "leak", "amount": 0.7}, {"effect": "bloom", "amount": 0.4}]},
+    {"beats": 2, "media": "me", "move": "punch", "energy": 1, "effects": [{"effect": "halftone", "amount": 0.5}, {"effect": "blur", "amount": 0.6}], "sound": "pop"},
+    {"beats": 6, "media": "me", "move": "out", "energy": 0.8, "layers": [{"text": "Was für eine Reise!", "y": 0.78, "size": 1.7, "width": 0.86, "font": "brush", "color": "#FFD84D", "enter": "pop", "ease": "elastic", "sound": "sparkle", "at": 1, "effects": [{"effect": "shine", "amount": 0.8}]}]}
+  ]
+}

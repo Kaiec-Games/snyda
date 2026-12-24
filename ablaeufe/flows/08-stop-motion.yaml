@@ -1,0 +1,39 @@
+# Aufgabe: Einen Stop-Motion-Film aufnehmen
+# Ziel: Bild für Bild fotografieren und als Karte übernehmen
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Stop-Motion", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+# Der zweite große Einstieg auf der Startseite.
+- takeScreenshot: "1"
+- tapOn: "Stop-Motion"
+- extendedWaitUntil: { visible: "Bild aufnehmen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+# Die Kamera ist offen. (Das Bild kommt vom Emulator.)
+- takeScreenshot: "2"
+- extendedWaitUntil: { visible: "5 Bilder.*", timeout: 40000 }
+# Fünf Bilder. Das vorherige scheint durch, damit man die Bewegung einschätzen kann.
+- takeScreenshot: "3"
+- tapOn: "Bild 2"
+- tapOn: "1,0.s"
+# Ein Bild antippen: Es bekommt eine eigene Zeit, die klein im Bild steht.
+- takeScreenshot: "4"
+- tapOn: "Fertig"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+# Aus den Bildern ist eine Karte geworden, sie ist gleich ausgewählt.
+- takeScreenshot: "5"
+- swipe: { start: "17%,52%", end: "35%,52%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 2000 }
+- swipe: { start: "50%,93%", end: "50%,76%", duration: 700 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- assertVisible: "Weiterdrehen"
+# Mit „Weiterdrehen“ geht es zurück an die Kamera.
+- takeScreenshot: "6"
+- tapOn: "Hier teilen"
+- waitForAnimationToEnd: { timeout: 5000 }
+- assertVisible: "Karte 2"
+# Geteilt wird zwischen zwei Bildern. Jede Hälfte behält ihre eigenen.
+- takeScreenshot: "7"

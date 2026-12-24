@@ -1,0 +1,37 @@
+{
+  "filmscript": 1,
+  "name": "My top 3",
+  "emoji": "🏆",
+  "format": "9:16",
+  "music": "club",
+  "effects": [{"effect": "vignette", "amount": 0.4}],
+  "fields": {
+    "topic": {"ask": "Top 3 of what?", "example": "Ice creams"},
+    "p3": {"ask": "Number 3", "example": "Pistachio"},
+    "p2": {"ask": "Number 2", "example": "Mango"},
+    "p1": {"ask": "Number 1", "example": "Chocolate"}
+  },
+  "media": {
+    "three": {"ask": "Clip or photo for number 3"},
+    "two": {"ask": "Clip or photo for number 2"},
+    "one": {"ask": "Clip or photo for number 1"}
+  },
+  "cards": [
+    {"beats": 8, "background": {"pattern": "gradient", "colors": ["#1B1040", "#4A1470"]}, "energy": 0.3, "layers": [
+      {"text": "TOP 3", "y": 0.4, "size": 2.8, "width": 0.9, "font": "poster", "color": "#FFFFFF", "enter": "fade", "sound": "zap", "effects": [{"effect": "glow", "amount": 0.8, "color": "#FF4FA3"}, {"effect": "flicker", "amount": 0.6}]},
+      {"text": "{topic}", "y": 0.58, "size": 1.5, "width": 0.86, "font": "brush", "color": "#2EE6F5", "enter": "bottom", "ease": "back", "sound": "whoosh", "at": 3} ] },
+    {"beats": 2, "background": {"pattern": "gradient", "colors": ["#FF8A3D", "#FF4FA3"]}, "energy": 0.4, "layers": [
+      {"text": "3", "y": 0.5, "size": 5, "font": "poster", "color": "#FFFFFF", "enter": "stamp", "ease": "soft", "sound": "boom", "effects": ["shadow"]} ] },
+    {"beats": 6, "media": "three", "move": "punch", "energy": 0.8, "effects": ["flash"], "layers": [
+      {"text": "{p3}", "y": 0.8, "size": 1.5, "width": 0.86, "font": "loud", "color": "#FFFFFF", "enter": "left", "ease": "back", "sound": "whoosh", "at": 1, "effects": [{"effect": "pulse", "amount": 0.25, "on_beat": true}]} ] },
+    {"beats": 2, "background": {"pattern": "gradient", "colors": ["#8B5CF6", "#2EE6F5"]}, "energy": 0.4, "layers": [
+      {"text": "2", "y": 0.5, "size": 5, "font": "poster", "color": "#FFFFFF", "enter": "stamp", "ease": "soft", "sound": "boom", "effects": ["shadow"]} ] },
+    {"beats": 6, "media": "two", "move": "punch", "energy": 0.8, "effects": ["flash"], "layers": [
+      {"text": "{p2}", "y": 0.8, "size": 1.5, "width": 0.86, "font": "loud", "color": "#FFFFFF", "enter": "left", "ease": "back", "sound": "whoosh", "at": 1, "effects": [{"effect": "pulse", "amount": 0.25, "on_beat": true}]} ] },
+    {"beats": 2, "background": {"pattern": "gradient", "colors": ["#FFD84D", "#FF4FA3"]}, "energy": 0.4, "layers": [
+      {"text": "1", "y": 0.5, "size": 5, "font": "poster", "color": "#FFFFFF", "enter": "stamp", "ease": "soft", "sound": "boom", "effects": ["shadow"]} ] },
+    {"beats": 8, "media": "one", "move": "punch", "energy": 1, "effects": ["flash", {"effect": "ring", "amount": 0.4}], "layers": [
+      {"text": "{p1}", "y": 0.8, "size": 1.5, "width": 0.86, "font": "loud", "color": "#FFFFFF", "enter": "left", "ease": "back", "sound": "whoosh", "at": 1, "effects": [{"effect": "pulse", "amount": 0.25, "on_beat": true}]},
+      {"text": "👑", "y": 0.16, "size": 2.4, "enter": "top", "ease": "bounce", "sound": "sparkle", "at": 3, "effects": ["swing"]} ] }
+  ]
+}
