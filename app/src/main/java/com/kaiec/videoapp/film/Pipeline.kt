@@ -14,11 +14,13 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -26,6 +28,8 @@ import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.Size
+import androidx.media3.container.Mp4LocationData
+import androidx.media3.container.Mp4TimestampData
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.RgbMatrix
@@ -35,6 +39,7 @@ import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.kaiec.videoapp.R
@@ -185,6 +190,9 @@ object Pipeline {
         MediaMetadataRetriever().use { it.setDataSource(c, uri); it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null }
     }.onSuccess { audible[uri] = it }.getOrDefault(false)
 
+    /** Clips from a backup are files, which the resolver doesn't know. */
+    private fun typeOf(c: Context, uri: Uri) = c.contentResolver.getType(uri) ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment.orEmpty().substringAfterLast('.').lowercase())
+
     /** The clip or photo behind a card was deleted, or access to it is gone. */
     private fun lost(c: Context, s: Scene) = s.uri != null && runCatching { c.contentResolver.openAssetFileDescriptor(s.uri.toUri(), "r")!!.close() }.isFailure
     suspend fun lost(c: Context, film: Film): Int = withContext(Dispatchers.IO) { film.shown.count { lost(c, it) } }
@@ -199,6 +207,7 @@ object Pipeline {
     fun cleanUp(c: Context) {
         File(c.noBackupFilesDir, "generated").walk().filter { ".tmp" in it.name }.forEach { it.delete() }
         File(c.cacheDir, "export").listFiles()?.forEach { it.delete() }
+        File(c.filesDir, Backup.TMP).deleteRecursively()
     }
 
     private fun clip(s: Scene) = EditedMediaItem.Builder(MediaItem.Builder().setUri(s.uri).setClippingConfiguration(
@@ -252,7 +261,7 @@ object Pipeline {
             val own = s.kind == Kind.TITLE || s.kind == Kind.EMPTY
             val uri = if (own) titleFile(c, s, w, h).toUri() else s.uri!!.toUri()
             media.setUri(uri).setImageDurationMs(s.durationMs)
-                .setMimeType(if (own) MimeTypes.IMAGE_PNG else c.contentResolver.getType(uri))
+                .setMimeType(if (own) MimeTypes.IMAGE_PNG else typeOf(c, uri))
             EditedMediaItem.Builder(media.build()).setDurationUs(s.durationMs * 1000).setFrameRate(30)
         }
         return b.setEffects(Effects(if (s.kind == Kind.VIDEO && sound) heard(c, s, shot.at) else emptyList(), fx)).build()
@@ -284,7 +293,7 @@ object Pipeline {
 
     suspend fun probe(c: Context, uri: Uri): Medium? = withContext(Dispatchers.IO) {
         runCatching { c.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        if (c.contentResolver.getType(uri)?.startsWith("image/") == true) Medium(uri.toString(), 0) else durationOf(c, uri)?.let { Medium(uri.toString(), it) }
+        if (typeOf(c, uri)?.startsWith("image/") == true) Medium(uri.toString(), 0) else durationOf(c, uri)?.let { Medium(uri.toString(), it) }
     }
 
     suspend fun import(c: Context, uri: Uri, like: Scene? = null): Scene? = probe(c, uri)?.let { m -> (like ?: Scene(kind = Kind.EMPTY, endMs = if (m.ms > 0) m.ms else 3000)).with(m) }
@@ -312,11 +321,18 @@ object Pipeline {
 
     // ---- writing ----------------------------------------------------------------------------
 
+    /** Otherwise a film gets date and place of its first clip, and galleries sort it in years ago. */
+    private fun madeNow(entries: MutableSet<Metadata.Entry>) {
+        entries.removeAll { it is Mp4TimestampData || it is Mp4LocationData }
+        val now = Mp4TimestampData.unixTimeToMp4TimeSeconds(System.currentTimeMillis())
+        entries.add(Mp4TimestampData(now, now))
+    }
+
     /** Runs a Transformer export; call on the main thread. */
     suspend fun export(c: Context, comp: Composition, out: File, onProgress: (Int) -> Unit = {}): Unit = coroutineScope {
         out.parentFile?.mkdirs()
         var done: ((Result<Unit>) -> Unit)? = null
-        val t = Transformer.Builder(c).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
+        val t = Transformer.Builder(c).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC).setMuxerFactory(InAppMp4Muxer.Factory(::madeNow))
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) { done?.invoke(Result.success(Unit)) }
                 override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { done?.invoke(Result.failure(e)) }

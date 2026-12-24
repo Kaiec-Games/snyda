@@ -21,6 +21,7 @@ import com.kaiec.videoapp.film.TEMPLATES
 import com.kaiec.videoapp.film.newId
 import com.kaiec.videoapp.ui.AboutScreen
 import com.kaiec.videoapp.ui.AiScreen
+import com.kaiec.videoapp.ui.BackupScreen
 import com.kaiec.videoapp.ui.StartWith
 import com.kaiec.videoapp.ui.FillScreen
 import com.kaiec.videoapp.ui.EditorScreen
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
                 var ai by rememberSaveable { mutableStateOf(false) }
                 var sharing by rememberSaveable { mutableStateOf<String?>(null) }
                 var about by rememberSaveable { mutableStateOf(false) }
+                var backup by rememberSaveable { mutableStateOf(false) }
                 var scanning by rememberSaveable { mutableStateOf(false) }
                 /** Text of a template from outside; the outer null means there is none, the inner one that it was unreadable. */
                 var received by remember { mutableStateOf<Pair<String?, Unit>?>(null) }
@@ -75,7 +77,8 @@ class MainActivity : ComponentActivity() {
                 else if (id == null && received != null) ReceiveScreen(received!!.first, { received = null }) { film -> received = null; start(film.id) }
                 else if (id == null && scanning) ScanScreen({ scanning = false }) { scanning = false; received = it to Unit }
                 else if (id == null && about) AboutScreen { about = false }
-                else if (id == null) HomeScreen(onOpen = { film: Film, camera -> Films.save(film); shoot = camera; open = film.id }, onTemplate = start, onAi = { ai = true }, onShare = { sharing = it }, onReceive = { scanning = true }, onAbout = { about = true })
+                else if (id == null && backup) BackupScreen { backup = false }
+                else if (id == null) HomeScreen(onOpen = { film: Film, camera -> Films.save(film); shoot = camera; open = film.id }, onTemplate = start, onAi = { ai = true }, onShare = { sharing = it }, onReceive = { scanning = true }, onBackup = { backup = true }, onAbout = { about = true })
                 else {
                     val vm: EditorViewModel = viewModel(key = id) { EditorViewModel(application, id) }
                     EditorScreen(vm, startWithCamera = shoot, onCameraStarted = { shoot = null }, onClose = { open = null })

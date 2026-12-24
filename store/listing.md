@@ -32,7 +32,7 @@ Fill a finished template with your own clips, or save your film as a template. P
 Record a voice over the whole film or for one card. Type captions yourself, or let the speech recognition of your phone write them (Android 13 or newer, only if you allow it).
 
 🔒 STAYS ON YOUR PHONE
-Snyda has no internet access. No account, no ads, no in-app purchases, no watermark. Finished films and everything you shoot are saved to your gallery.
+Snyda has no internet access. No account, no ads, no in-app purchases, no watermark. Finished films and everything you shoot are saved to your gallery. A backup file takes your films along to a new phone.
 
 Snyda is new and still growing. Ideas and bug reports are welcome: kaiec.games@gmail.com
 
@@ -66,7 +66,7 @@ Fülle eine fertige Vorlage mit deinen Clips oder speichere deinen Film als Vorl
 Sprich über den ganzen Film oder nur zu einer Karte. Untertitel schreibst du selbst, oder die Spracherkennung deines Handys übernimmt das (ab Android 13, nur wenn du es erlaubst).
 
 🔒 BLEIBT AUF DEINEM HANDY
-Snyda hat keinen Internetzugang. Kein Konto, keine Werbung, keine In-App-Käufe, kein Wasserzeichen. Fertige Filme und alle Aufnahmen landen in deiner Galerie.
+Snyda hat keinen Internetzugang. Kein Konto, keine Werbung, keine In-App-Käufe, kein Wasserzeichen. Fertige Filme und alle Aufnahmen landen in deiner Galerie. Mit einer Sicherungsdatei nimmst du deine Filme auf ein neues Handy mit.
 
 Snyda ist neu und wächst noch. Ideen und Fehlermeldungen gern an: kaiec.games@gmail.com
 

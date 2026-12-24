@@ -82,7 +82,7 @@ internal fun DemoPlayer(pv: FilmPlayer, demo: Film, busy: Boolean, modifier: Mod
 }
 
 @Composable
-private fun TopRow(title: String, onClose: () -> Unit, end: @Composable () -> Unit = {}) =
+internal fun TopRow(title: String, onClose: () -> Unit, end: @Composable () -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
         Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)

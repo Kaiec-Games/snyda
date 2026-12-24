@@ -34,8 +34,8 @@ Release signing uses `SNYDA_UPLOAD_*` from `~/.gradle/gradle.properties`, otherw
 
 ## Checking a change
 
-- **Unit tests** cover the model, the template language, captions, music and sharing.
-- **Flows** (`ablaeufe/`): `aufnehmen.sh` plays all user flows with [Maestro](https://maestro.dev) on one emulator (AVD `Klappe_Test`, or set `AVD`; phone language German) and takes screenshots; `aufnehmen.sh 02 07` only some. Before a release run them on the shrunk code: `APK=../app/build/outputs/apk/probe/app-probe.apk ablaeufe/aufnehmen.sh`. They clear `DCIM/Snyda` and `Movies/Snyda` on that emulator. The emulator's gallery needs two videos of 8 and 7 seconds (`ablaeufe/start/*.mp4`).
+- **Unit tests** cover the model, the template language, captions, music, sharing and backup.
+- **Flows** (`ablaeufe/`): `aufnehmen.sh` plays all user flows with [Maestro](https://maestro.dev) on one emulator (AVD `Klappe_Test`, or set `AVD`; phone language German) and takes screenshots; `aufnehmen.sh 02 07` only some. Before a release run them on the shrunk code: `APK=../app/build/outputs/apk/probe/app-probe.apk ablaeufe/aufnehmen.sh`. They clear `DCIM/Snyda`, `Movies/Snyda` and backups in `Download` on that emulator. The emulator's gallery needs two videos of 8 and 7 seconds (`ablaeufe/start/*.mp4`).
 - In `flows/*.yaml` the comment above `takeScreenshot` is the caption of the picture; `seite.py` builds a page from them. `gesten/` holds and drags via adb, which Maestro can't.
 
 ## Languages
@@ -66,7 +66,7 @@ English (`res/values`) and German (`res/values-de`), templates in `res/raw` and 
 
 **Stop motion** (`stopmotion/`). Pictures are rendered into a clip. Each `Frame` can have its own time, otherwise `fps` applies. Cuts fall between frames only (`Scene.edges`); shooting on continues with the frames left after the cut (`usedFrames`).
 
-**Camera** (`ui/CaptureScreen.kt`, `film/Gallery.kt`). One for all places. With `Shot`s it goes from place to place, shows wish and length and stops by itself. The app stays upright, a sensor notices phones held sideways. While filming, the preview must be 16:9 like the video, or both show different parts. Recordings go straight to `DCIM/Snyda` and the film points there; finished films go to `Movies/Snyda`.
+**Camera** (`ui/CaptureScreen.kt`, `film/Gallery.kt`). One for all places. With `Shot`s it goes from place to place, shows wish and length and stops by itself. The app stays upright, a sensor notices phones held sideways. While filming, the preview must be 16:9 like the video, or both show different parts. Recordings go straight to `DCIM/Snyda` and the film points there; finished films go to `Movies/Snyda`. `Pipeline.madeNow` dates every export: Media3 would copy the date of the first clip, and galleries would sort the film in years ago.
 
 **Captions** (`film/Captions.kt`). A `Cue` belongs to a recording (its time) or, where nobody speaks, to a card. `Film.captions` computes film times. A cut can split a cue, so it keeps its word times. A cue without words means: something was said but not understood. `Film.caption` is only look and place, `null` = hidden.
 
@@ -76,12 +76,14 @@ English (`res/values`) and German (`res/values-de`), templates in `res/raw` and 
 
 **Sharing** (`film/Share.kt`, `ui/ShareScreens.kt`, `ReceiveActivity`). As `.filmscript` (plain JSON) or QR code (`FILMSCRIPT1:` + Base45 + Deflate). Larger templates and those with stickers go as a file only. Receivers look first and add then.
 
+**Backup** (`film/Backup.kt`, `ui/BackupScreen.kt`). A zip of the films' folders with the clips from the gallery inside, because access to those ends with an uninstall. `Archive` is free of Android and tested. `film.json` comes last in its folder, so a cut-off file still gives the complete films. Restored clips stay in the film's folder as `clip-*`. Restoring never overwrites anything.
+
 **Stickers from Sdigga.** Snyda starts `com.kaiec.stickerapp.action.PICK_STICKER` and gets a sticker's URI back.
 
 ## Security and data
 
-- Only the launcher and `ReceiveActivity` are exported; the latter takes foreign templates, `content://` only. No backup, no device transfer.
-- File names in `film.json` are checked (`safe()`). Shared templates are never read as `film.json`, only through `Script`: numbers and sizes are limited, stickers are decoded and saved anew under own names.
+- Only the launcher and `ReceiveActivity` are exported; the latter takes foreign templates, `content://` only. No Android backup, no device transfer; the user makes a backup file in the app.
+- File names in `film.json` are checked (`safe()`), those in a backup by `Archive.NAME`; clips from a backup can only be files of their own film. Shared templates are never read as `film.json`, only through `Script`: numbers and sizes are limited, stickers are decoded and saved anew under own names.
 - Leaving a film deletes unused recordings, pictures and clip permissions (`Store.clean`). Spoken text never goes into the log.
 
 ## Fonts and libraries

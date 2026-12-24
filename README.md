@@ -12,6 +12,7 @@ Make short films from clips, photos and stop-motion shots. A film is a row of ca
 - **Text** – 12 fonts, shapes, entrances, stickers (also straight from [Sdigga](https://github.com/Kaiec-Games/sdigga)).
 - **Voice and captions** – record over the whole film or for one card; type captions or let the phone's own speech recognition write them, only after the user agrees.
 - **Templates** – fill a finished one or save your own film as one, share them as a file or QR code. They are written in a small JSON language that an AI app of your choice can write too.
+- **Backup** – all films and templates with their clips in one file, to bring back after a reinstall or on another phone.
 - **Languages** – English and German; follows the phone's language or the per-app language setting (Android 13+).
 
 ## Build

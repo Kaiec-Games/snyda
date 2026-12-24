@@ -442,4 +442,22 @@
     <string name="source">Source code (GPL-3.0)</string>
     <string name="fonts">Fonts</string>
     <string name="libraries">Libraries</string>
+    <string name="backup">Backup</string>
+    <string name="backup_text">Films and templates are only on this phone. If Snyda is uninstalled, they are gone.\n\nA backup is one file with everything that belongs to them, including the videos and photos. It brings everything back, on another phone too.</string>
+    <string name="backup_private">The file is not encrypted. Keep it where only you can get at it.</string>
+    <plurals name="films_n"><item quantity="one">%1$d film</item><item quantity="other">%1$d films</item></plurals>
+    <plurals name="templates_n"><item quantity="one">%1$d template of your own</item><item quantity="other">%1$d templates of your own</item></plurals>
+    <string name="backup_size">about %1$s</string>
+    <string name="backup_save">Back up everything</string>
+    <string name="backup_load">Open a backup</string>
+    <string name="backup_saving">Backing up… %1$d %%</string>
+    <string name="backup_loading">Bringing back… %1$d %%</string>
+    <string name="backup_saved">Backed up</string>
+    <plurals name="backup_missing"><item quantity="one">%1$d clip was no longer on the phone and is missing.</item><item quantity="other">%1$d clips were no longer on the phone and are missing.</item></plurals>
+    <plurals name="backup_added"><item quantity="one">%1$d film or template is back</item><item quantity="other">%1$d films and templates are back</item></plurals>
+    <string name="backup_added_none">Nothing new in this backup</string>
+    <plurals name="backup_known"><item quantity="one">%1$d was already here.</item><item quantity="other">%1$d were already here.</item></plurals>
+    <plurals name="backup_lost"><item quantity="one">%1$d could not be read. The file is incomplete or from a newer version.</item><item quantity="other">%1$d could not be read. The file is incomplete or from a newer version.</item></plurals>
+    <string name="backup_failed">That did not work: %1$s</string>
+    <string name="backup_none">This file is not a Snyda backup</string>
 </resources>

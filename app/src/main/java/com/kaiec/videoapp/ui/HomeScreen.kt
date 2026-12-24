@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Share
@@ -45,7 +46,7 @@ import kotlinx.coroutines.launch
 enum class StartWith { CLIPS, STOP_MOTION }
 
 @Composable
-fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) -> Unit, onAi: () -> Unit, onShare: (String) -> Unit, onReceive: () -> Unit, onAbout: () -> Unit) {
+fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) -> Unit, onAi: () -> Unit, onShare: (String) -> Unit, onReceive: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit) {
     val films by Films.all.collectAsStateWithLifecycle()
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -131,7 +132,12 @@ fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) 
                 }
             }
         }
-        item { Text(stringResource(R.string.my_films), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp)) }
+        item {
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.my_films), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Tool(Icons.Rounded.Inventory2, stringResource(R.string.backup), tint = Skin.Cyan, onClick = onBackup)
+            }
+        }
         if (films.isEmpty()) item { Text(stringResource(R.string.no_films), color = Skin.Muted) }
         items(films, key = { it.id }) { f ->
             Row(

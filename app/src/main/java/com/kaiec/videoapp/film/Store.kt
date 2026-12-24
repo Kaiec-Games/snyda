@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One folder per film: film.json plus stop motion frames, rendered clips, stickers and voice recordings. */
+/** One folder per film: film.json plus stop motion frames, rendered clips, stickers, voice recordings and clips from a backup. */
 open class Store(private val folder: String) {
     private lateinit var root: File
     private val _all = MutableStateFlow<List<Film>>(emptyList())
@@ -59,6 +60,21 @@ open class Store(private val folder: String) {
         }
     }
 
+    /**
+     * Takes in a film from a backup together with its folder [dir], without touching what is here.
+     * False when it is here already; a film that has changed since then comes back as a second one.
+     */
+    suspend fun adopt(film: Film, dir: File): Boolean = disk.async {
+        if (all.value.any { it.updated == film.updated && it.scenes.map { s -> s.id } == film.scenes.map { s -> s.id } }) return@async false
+        val to = File(root, film.id).takeIf { t -> !t.exists() && all.value.none { it.id == film.id } } ?: File(root, newId())
+        if (!dir.renameTo(to)) throw java.io.IOException("can't move ${dir.name}")
+        val f = Archive.placed(film, to)
+        val a = AtomicFile(File(to, "film.json")); val o = a.startWrite()
+        try { o.write(writeFilm(f).toString().toByteArray()); a.finishWrite(o) } catch (e: Exception) { a.failWrite(o); to.deleteRecursively(); throw e }
+        _all.update { l -> (l + f).sortedByDescending { it.updated } }
+        true
+    }.await()
+
     fun delete(id: String) {
         _all.update { l -> l.filter { it.id != id } }
         disk.launch { File(root, id).deleteRecursively() }
@@ -73,7 +89,7 @@ open class Store(private val folder: String) {
         val media = all.value.flatMap { it.scenes }.mapNotNull { it.uri }.toSet()
         disk.launch {
             val d = File(root, film.id)
-            for (f in listOf("frames", "stickers", "voice").flatMap { File(d, it).listFiles().orEmpty().toList() } + d.listFiles().orEmpty().filter { it.name.startsWith("stop-") })
+            for (f in listOf("frames", "stickers", "voice").flatMap { File(d, it).listFiles().orEmpty().toList() } + d.listFiles().orEmpty().filter { it.name.startsWith("stop-") || it.name.startsWith("clip-") })
                 if (f.name !in used && f.lastModified() < now) f.delete()
             for (p in c.contentResolver.persistedUriPermissions) if (p.uri.toString() !in media && p.persistedTime < now)
                 runCatching { c.contentResolver.releasePersistableUriPermission(p.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }

@@ -442,4 +442,22 @@
     <string name="source">Quellcode (GPL-3.0)</string>
     <string name="fonts">Schriften</string>
     <string name="libraries">Bibliotheken</string>
+    <string name="backup">Sicherung</string>
+    <string name="backup_text">Filme und Vorlagen liegen nur auf diesem Telefon. Wird Snyda deinstalliert, sind sie weg.\n\nEine Sicherung ist eine Datei mit allem, was dazugehört, auch mit den Videos und Fotos. Damit holst du alles zurück, auch auf einem anderen Telefon.</string>
+    <string name="backup_private">Die Datei ist nicht verschlüsselt. Heb sie dort auf, wo nur du drankommst.</string>
+    <plurals name="films_n"><item quantity="one">%1$d Film</item><item quantity="other">%1$d Filme</item></plurals>
+    <plurals name="templates_n"><item quantity="one">%1$d eigene Vorlage</item><item quantity="other">%1$d eigene Vorlagen</item></plurals>
+    <string name="backup_size">etwa %1$s</string>
+    <string name="backup_save">Alles sichern</string>
+    <string name="backup_load">Sicherung einlesen</string>
+    <string name="backup_saving">Wird gesichert… %1$d %%</string>
+    <string name="backup_loading">Wird eingelesen… %1$d %%</string>
+    <string name="backup_saved">Gesichert</string>
+    <plurals name="backup_missing"><item quantity="one">%1$d Clip war nicht mehr auf dem Telefon und fehlt.</item><item quantity="other">%1$d Clips waren nicht mehr auf dem Telefon und fehlen.</item></plurals>
+    <plurals name="backup_added"><item quantity="one">%1$d Film oder Vorlage ist zurück</item><item quantity="other">%1$d Filme und Vorlagen sind zurück</item></plurals>
+    <string name="backup_added_none">Nichts Neues in dieser Sicherung</string>
+    <plurals name="backup_known"><item quantity="one">%1$d war schon da.</item><item quantity="other">%1$d waren schon da.</item></plurals>
+    <plurals name="backup_lost"><item quantity="one">%1$d ließ sich nicht lesen. Die Datei ist unvollständig oder kommt aus einer neueren Version.</item><item quantity="other">%1$d ließen sich nicht lesen. Die Datei ist unvollständig oder kommt aus einer neueren Version.</item></plurals>
+    <string name="backup_failed">Das hat nicht geklappt: %1$s</string>
+    <string name="backup_none">Diese Datei ist keine Sicherung von Snyda</string>
 </resources>
