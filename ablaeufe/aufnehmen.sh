@@ -19,9 +19,10 @@ apk=${APK:-../app/build/outputs/apk/debug/app-debug.apk}
 [ -f start/stimme.pcm ] || { say -v Anna -o "$roh/stimme.aiff" "Hallo und willkommen zu unserem Ausflug. Heute wandern wir auf einen hohen Berg. [[slnc 900]] Oben gibt es Kuchen und eine schöne Aussicht." && ffmpeg -v error -y -i "$roh/stimme.aiff" -ac 1 -ar 44100 -f s16le start/stimme.pcm; }
 for x in katze.mp4 hund.mp4 stimme.pcm; do "$adb" push start/$x /data/local/tmp/videoapp-$x >/dev/null 2>&1; done
 for f in flows/*.yaml; do
+  n=$(basename "$f" .yaml); [ $# -gt 0 ] && [[ ! " $* " == *" ${n%%-*} "* ]] && continue
   # Aufnahmen und Exporte früherer Durchläufe stören in der Bildauswahl. Nur auf dem Test-Emulator, nie auf einem echten Handy.
   for k in images video; do for d in DCIM/Snyda Movies/Snyda; do "$adb" shell "content delete --uri content://media/external/$k/media --where \"relative_path='$d/'\"" >/dev/null; done; done
-  n=$(basename "$f" .yaml); [ $# -gt 0 ] && [[ ! " $* " == *" ${n%%-*} "* ]] && continue
+  "$adb" shell 'rm -f /sdcard/Download/Snyda-*.zip'
   start=$(sed -n 's/^# Start: //p' "$f")
   "$adb" shell pm clear $P >/dev/null
   for r in CAMERA RECORD_AUDIO; do "$adb" shell pm grant $P android.permission.$r; done

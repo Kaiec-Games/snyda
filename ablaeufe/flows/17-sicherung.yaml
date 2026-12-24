@@ -1,0 +1,51 @@
+# Aufgabe: Filme sichern und zurückholen
+# Ziel: Nach einem Handywechsel oder einer Neuinstallation weiterschneiden
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Clips wählen", timeout: 15000 }
+- tapOn: "Clips wählen"
+- extendedWaitUntil: { visible: "Fotos", timeout: 8000 }
+- tapOn: "Video vom .* 00:08"
+- tapOn: "Video vom .* 00:07"
+- tapOn: "(Hinzufügen|Fertig).*"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- tapOn: "Schließen"
+- extendedWaitUntil: { visible: "Sicherung", timeout: 8000 }
+- waitForAnimationToEnd: { timeout: 2000 }
+# „Sicherung“ steht neben den eigenen Filmen.
+- takeScreenshot: "1"
+- tapOn: "Sicherung"
+- extendedWaitUntil: { visible: ".*1 Film.*MB.*", timeout: 8000 }
+# Was in die Datei kommt und wie groß sie etwa wird, steht vorher da.
+- takeScreenshot: "2"
+- tapOn: "Alles sichern"
+- extendedWaitUntil: { visible: "(?i)speichern", timeout: 10000 }
+- tapOn: "(?i)speichern"
+- extendedWaitUntil: { visible: "Gesichert", timeout: 30000 }
+- takeScreenshot: "3"
+# Neu installiert: Alle Filme sind weg, auch der Zugriff auf die Videos.
+- launchApp: { clearState: true }
+- extendedWaitUntil: { visible: "Noch nichts da.*", timeout: 15000 }
+- tapOn: "Sicherung"
+- extendedWaitUntil: { visible: "Sicherung einlesen", timeout: 8000 }
+- tapOn: "Sicherung einlesen"
+- extendedWaitUntil: { visible: "Snyda-.*zip", timeout: 10000 }
+- tapOn: "Snyda-.*zip"
+- extendedWaitUntil: { visible: "1 Film oder Vorlage ist zurück", timeout: 30000 }
+- takeScreenshot: "4"
+# Ein zweites Mal einlesen verdoppelt nichts.
+- tapOn: "Sicherung einlesen"
+- extendedWaitUntil: { visible: "Snyda-.*zip", timeout: 10000 }
+- tapOn: "Snyda-.*zip"
+- extendedWaitUntil: { visible: "1 war schon da.", timeout: 30000 }
+- tapOn: "Schließen"
+- extendedWaitUntil: { visible: "2 Karten.*", timeout: 8000 }
+- tapOn: "2 Karten.*"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 5000 }
+- assertNotVisible: "Datei nicht gefunden"
+- assertNotVisible: ".*nicht mehr auf dem Telefon.*"
+# Der Film ist wieder da und lässt sich weiter bearbeiten.
+- takeScreenshot: "5"
