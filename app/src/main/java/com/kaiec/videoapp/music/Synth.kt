@@ -49,14 +49,15 @@ class Bus(val size: Int, val end: Int = size) {
 }
 
 /** Two-pole state variable filter (TPT form, stable at any cutoff). */
-class Svf(private val q: Double = 0.7) {
+class Svf(q: Double = 0.7) {
     private var a = 0.0
     private var b = 0.0
     var low = 0.0; var band = 0.0; var high = 0.0
+    private val k = 1 / q
+    private var at = -1.0; private var g = 0.0; private var h = 0.0
     fun run(x: Double, cutoff: Double) {
-        val g = tan(PI * cutoff.coerceIn(20.0, 18000.0) / RATE)
-        val k = 1 / q
-        val h = 1 / (1 + g * (g + k))
+        // the tangent takes longer than everything else here
+        if (cutoff != at) { at = cutoff; g = tan(PI * cutoff.coerceIn(20.0, 18000.0) / RATE); h = 1 / (1 + g * (g + k)) }
         band = h * (a + g * (x - b))
         low = b + g * band
         high = x - k * band - low
@@ -91,12 +92,12 @@ private class Voices(seed: Int) {
     fun pad(b: Bus, at: Int, note: Int, len: Double, gain: Double, bright: Double = 1400.0) {
         val voices = listOf(-0.09, 0.0, 0.08).map { d -> Saw(hz(note) * 2.0.pow(d / 12), rnd.nextDouble()) }
         val fl = Svf(); val fr = Svf()
-        val n = ((len + 1.2) * RATE).toInt()
+        val n = ((len + 1.2) * RATE).toInt(); var cut = 0.0
         for (i in 0 until n) {
             val t = i.toDouble() / RATE
             val e = adsr(t, len, 0.35, 2.0, 0.8, 0.35) * gain
             val s0 = voices[0].next(); val s1 = voices[1].next(); val s2 = voices[2].next()
-            val cut = bright * (0.75 + 0.25 * sin(TAU * 0.13 * t + note))
+            if (i % 16 == 0) cut = bright * (0.75 + 0.25 * sin(TAU * 0.13 * t + note))
             fl.run(s0 + s1 * 0.7, cut); fr.run(s2 + s1 * 0.7, cut)
             if (at + i < b.size) { b.l[at + i] += (fl.low * e).toFloat(); b.r[at + i] += (fr.low * e).toFloat() }
         }
@@ -196,10 +197,10 @@ private class Voices(seed: Int) {
     /** Detuned saws through a filter that opens with the note. [attack] short = stabs and bows, long = swells. */
     fun ensemble(b: Bus, at: Int, note: Int, len: Double, gain: Double, attack: Double, bright: Double, wide: Double) {
         val saws = listOf(-1.0, -0.55, -0.2, 0.25, 0.6, 1.0).map { Saw(hz(note) * 2.0.pow(it * wide / 12), rnd.nextDouble()) }; val v = DoubleArray(saws.size)
-        val fl = Svf(); val fr = Svf(); val n = ((len + 0.5) * RATE).toInt()
+        val fl = Svf(); val fr = Svf(); val n = ((len + 0.5) * RATE).toInt(); var cut = 0.0
         for (i in 0 until n) {
             val t = i.toDouble() / RATE; val e = adsr(t, len, attack, 0.6, 0.75, 0.12)
-            for (k in v.indices) v[k] = saws[k].next(); val cut = min(300 + bright * (0.35 + 0.65 * e), 16000.0)
+            for (k in v.indices) v[k] = saws[k].next(); if (i % 16 == 0) cut = min(300 + bright * (0.35 + 0.65 * e), 16000.0)
             fl.run((v[0] + v[2] + v[4] + v[3] * 0.5) * 0.4, cut); fr.run((v[1] + v[3] + v[5] + v[2] * 0.5) * 0.4, cut)
             if (at + i < b.size) { b.l[at + i] += (fl.low * e * gain).toFloat(); b.r[at + i] += (fr.low * e * gain).toFloat() }
         }
@@ -436,22 +437,20 @@ class Vinyl(seed: Int) {
 
 /** One side of a small Freeverb-style reverb. */
 class Reverb(private val room: Double, spread: Int) {
-    private val combs = intArrayOf(1116, 1188, 1277, 1356, 1422, 1491).map { DoubleArray(it + spread) }
-    private val ci = IntArray(combs.size); private val damp = DoubleArray(combs.size)
-    private val alls = intArrayOf(556, 441, 341).map { DoubleArray(it + spread) }; private val ai = IntArray(alls.size)
+    private class Line(size: Int) { val buf = DoubleArray(size); var i = 0; var damp = 0.0 }
+    private val combs = Array(6) { Line(intArrayOf(1116, 1188, 1277, 1356, 1422, 1491)[it] + spread) }
+    private val alls = Array(3) { Line(intArrayOf(556, 441, 341)[it] + spread) }
     fun next(v: Float): Float {
         val x = v * 0.05; var s = 0.0
-        for (c in combs.indices) {
-            val buf = combs[c]; val y = buf[ci[c]]
-            damp[c] = y * 0.7 + damp[c] * 0.3
-            buf[ci[c]] = x + damp[c] * room
-            ci[c] = (ci[c] + 1) % buf.size; s += y
+        for (c in combs) {
+            val buf = c.buf; val i = c.i; val y = buf[i]; val d = y * 0.7 + c.damp * 0.3
+            c.damp = d; buf[i] = x + d * room
+            c.i = if (i + 1 == buf.size) 0 else i + 1; s += y
         }
-        for (a in alls.indices) {
-            val buf = alls[a]; val y = buf[ai[a]]
-            val o = y - s * 0.5
-            buf[ai[a]] = s + o * 0.5
-            ai[a] = (ai[a] + 1) % buf.size; s = o
+        for (a in alls) {
+            val buf = a.buf; val i = a.i; val y = buf[i]; val o = y - s * 0.5
+            buf[i] = s + o * 0.5
+            a.i = if (i + 1 == buf.size) 0 else i + 1; s = o
         }
         return s.toFloat()
     }
