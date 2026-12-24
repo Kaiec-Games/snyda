@@ -13,7 +13,7 @@ appId: com.kaiec.videoapp
 - waitForAnimationToEnd: { timeout: 2000 }
 # Der Titel sagt, wofür aufgenommen wird, und ab welcher Stelle.
 - takeScreenshot: "2"
-- tapOn: "Aufnehmen"
+- tapOn: { text: "Aufnehmen", waitToSettleTimeoutMs: 500 }
 - extendedWaitUntil: { visible: "Stopp", timeout: 5000 }
 # Aufnahme läuft, der Film läuft stumm mit. (Im Emulator gibt es keinen echten Ton.)
 - takeScreenshot: "3"
