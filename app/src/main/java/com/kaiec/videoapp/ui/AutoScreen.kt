@@ -21,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -46,8 +45,8 @@ fun AutoScreen(id: String, chosen: List<String>, onClose: () -> Unit, onDone: (F
     val c = LocalContext.current
     var uris by rememberSaveable { mutableStateOf(ArrayList(chosen)) }
     var marked by rememberSaveable { mutableStateOf(HashMap<String, String>()) }
-    var length by rememberSaveable { mutableLongStateOf(LENGTHS[1]) }
-    var mood by rememberSaveable { mutableStateOf<Mood?>(Mood.SUMMER) }
+    var length by remember { c.kept("auto_length", LENGTHS[1]) }
+    var mood by remember { c.kept("auto_mood", Mood.entries, Mood.SUMMER) }
     var seed by rememberSaveable { mutableIntStateOf(0) }
     /** What stays when something is marked. */
     var kept by rememberSaveable { mutableStateOf(ArrayList<String>()) }
@@ -114,7 +113,7 @@ private fun Choice(m: Medium, used: Boolean, mark: Auto.Mark?, onTap: () -> Unit
     val shape = RoundedCornerShape(14.dp)
     val label = stringResource(when (mark) { Auto.Mark.IN -> R.string.auto_in; Auto.Mark.OUT -> R.string.auto_out; null -> if (used) R.string.auto_yes else R.string.auto_no })
     Box(Modifier.aspectRatio(0.8f).clip(shape).background(Skin.Surface2).border(2.5.dp, if (used) Skin.brandWide else SolidColor(Color.Transparent), shape).bouncyClick(onClick = onTap).semantics { contentDescription = label }) {
-        Thumb(remember(m) { Scene(kind = Kind.EMPTY).with(m) }, Aspect.TALL, Modifier.fillMaxSize().alpha(if (used) 1f else 0.35f))
+        Thumb(remember(m) { Scene(kind = Kind.EMPTY).with(m) }, Aspect.TALL, Modifier.fillMaxSize().fade(if (used) 1f else 0.35f))
         if (m.ms > 0) Text(secs(m.ms), Modifier.align(Alignment.BottomEnd).padding(5.dp).background(Color(0xAA000000), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall)
         if (mark != null) Icon(if (mark == Auto.Mark.IN) Icons.Rounded.Favorite else Icons.Rounded.Close, null, Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).background(if (mark == Auto.Mark.IN) Skin.Pink else Color(0xFFFF5C7A), CircleShape).padding(4.dp), tint = Color.White)
     }

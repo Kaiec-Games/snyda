@@ -76,6 +76,8 @@ A carol is a `Mood` with a `Song`: tune and chords as text in C, only tunes in t
 
 **Pictures over a clip** (`Scene.over`, `Film.slots`). Such a card covers the start of the next one and takes no film time of its own.
 
+**Shared UI rules** (`ui/Widgets.kt`, `ui/Kept.kt`). For anything that changes use `zoom`, `fade` and `spin`, never `scale`, `alpha` or `rotate`: those drop their layer at 1 or 0, and a button that was just selected can vanish. Settings one expects to find again are `Kept`: saved when tapped, not when done. Rows of buttons wrap as a whole (`FlowRow`) or scroll. Check with a held finger (`adb shell input swipe X Y X Y 220`) and on a narrow screen (`wm density 480`).
+
 **Automatic cut** (`film/Auto.kt`, `ui/AutoScreen.kt`). Chooses from up to 100 clips and photos and returns an ordinary film whose cuts are on the beat; what is left over is in `Film.spare` and offered wherever a clip is chosen (`Film.take`). `Auto` and `Sight` are free of Android and tested. No model is involved: `Sight` measures sharpness, light, movement of the camera and similarity, `Eyes` decodes only the pictures that are stored whole and a few after each. What was seen (`Eyes`) and heard (`Loudness`) is kept in small files per clip; raise their `VERSION` when measuring changes. The result must be the same for the same seed, and marking one picture must not exchange the others (`kept`).
 
 **Stop motion** (`stopmotion/`). Pictures are rendered into a clip. Each `Frame` can have its own time, otherwise `fps` applies. Cuts fall between frames only (`Scene.edges`); shooting on continues with the frames left after the cut (`usedFrames`).

@@ -19,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -91,7 +90,7 @@ internal fun TrimStage(s: Scene, t: Trimming, modifier: Modifier) {
     DisposableEffect(player) { onDispose { player.release() } }
     LaunchedEffect(player, at) { player.seekTo(at) }
     val show = t.visible && ready && size.width > 0
-    Box(modifier.alpha(if (show) 1f else 0f).background(Color.Black).clipToBounds()) {
+    Box(modifier.fade(if (show) 1f else 0f).background(Color.Black).clipToBounds()) {
         AndroidView({ TextureView(it).also { v -> v.isOpaque = false; player.setVideoTextureView(v) } }, Modifier.fillMaxSize()) { v ->
             val vw = size.width * size.pixelWidthHeightRatio; val vh = size.height.toFloat(); val look = s.look; val framing = s.framing; val card = s; val amount = s.lookAmount
             v.setLayerPaint(Paint().apply { if (look != Look.NONE) colorFilter = ColorMatrixColorFilter(look.android(amount)) })

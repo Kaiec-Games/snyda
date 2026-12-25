@@ -108,7 +108,7 @@ fun FillScreen(template: Film, onClose: () -> Unit, onDone: (Film) -> Unit) {
             }
             // stop motion has its own camera, later in the film
             val filmable = wanted.filter { it.hint?.stopMotion != true }
-            if (wanted.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (wanted.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tool(Icons.Rounded.PhotoLibrary, stringResource(R.string.fill_all), tint = Skin.Cyan) { pickMany.launch(media) }
                 val open = filmable.filter { it.slot !in uris }.map { it.slot }
                 if (open.size > 1) Tool(Icons.Rounded.Videocam, stringResource(R.string.fill_shoot), tint = Skin.Lime) { pv.player.pause(); filming = ArrayList(open) }

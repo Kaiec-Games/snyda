@@ -50,7 +50,7 @@ fun AiScreen(onClose: () -> Unit, onTemplate: (Film) -> Unit) {
             }
             Step(2, stringResource(R.string.ai_ask)) {
                 Text(stringResource(R.string.ai_ask_text), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     GradientButton(stringResource(R.string.ai_copy), { clip.setText(AnnotatedString(guide(c, wish))); copied = true }, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, enabled = wish.isNotBlank())
                     val label = stringResource(R.string.share)
                     Tool(Icons.Rounded.Share, label, enabled = wish.isNotBlank()) { c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, guide(c, wish)), label)) }
@@ -58,7 +58,7 @@ fun AiScreen(onClose: () -> Unit, onTemplate: (Film) -> Unit) {
             }
             Step(3, stringResource(R.string.ai_answer)) {
                 Text(stringResource(R.string.ai_answer_text), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     GradientButton(stringResource(R.string.ai_paste), { read(clip.getText()?.text.orEmpty()) }, icon = Icons.Rounded.ContentPaste)
                     Tool(Icons.Rounded.Keyboard, stringResource(R.string.ai_type)) { typing = true }
                 }

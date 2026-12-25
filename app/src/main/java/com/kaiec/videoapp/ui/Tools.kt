@@ -32,11 +32,11 @@ internal fun FilmTools(film: Film, vm: EditorViewModel, curve: CurveKind, onTemp
             Tool(Icons.Rounded.Subtitles, stringResource(R.string.captions), on = film.caption != null && film.captions.isNotEmpty(), tint = Skin.Yellow) { onPanel(Panel.CAPTIONS) }
         }
     }
-    if (film.mood != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (film.mood != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         for (k in CurveKind.entries) Pill(curve == k, { onCurve(k) }) { Text(k.emoji); Text(stringResource(k.label), style = MaterialTheme.typography.labelMedium) }
         Text(stringResource(curve.hint), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.format), style = MaterialTheme.typography.titleSmall)
         for (a in Aspect.entries) Pill(film.aspect == a, { vm.commit { it.copy(aspect = a) } }) { Text(a.label, style = MaterialTheme.typography.labelMedium) }
     }

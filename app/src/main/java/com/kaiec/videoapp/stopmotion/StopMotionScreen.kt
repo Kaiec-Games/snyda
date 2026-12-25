@@ -99,9 +99,11 @@ fun StopMotionScreen(film: Film, scene: Scene?, onClose: () -> Unit, onDone: (Sc
     // what was cut off stays out, or the cut would be undone
     val before = remember { scene?.usedFrames.orEmpty() }
     var frames by rememberSaveable { mutableStateOf(ArrayList(before)) }
-    var fps by rememberSaveable { mutableIntStateOf(scene?.fps ?: 8) }
-    var onion by rememberSaveable { mutableStateOf(true) }
-    var grid by rememberSaveable { mutableStateOf(false) }
+    // a new one starts with the speed chosen last
+    val lastFps = remember { c.kept("stop_fps", 8) }
+    var fps by rememberSaveable { mutableIntStateOf(scene?.fps ?: lastFps.value) }
+    var onion by remember { c.kept("stop_onion", true) }
+    var grid by remember { c.kept("stop_grid", false) }
     val changed = frames != before || fps != (scene?.fps ?: fps)
     var timing by remember { mutableStateOf(false) }
     var marked by remember { mutableStateOf<Int?>(null) }
@@ -210,7 +212,7 @@ fun StopMotionScreen(film: Film, scene: Scene?, onClose: () -> Unit, onDone: (Sc
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Text(stringResource(if (one == null) R.string.fps else R.string.this_frame), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
             @Composable fun Pick(on: Boolean, text: String, onClick: () -> Unit) = Pill(on, onClick, filled = true, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) { Text(text, style = MaterialTheme.typography.labelMedium) }
-            if (one == null) for (n in (RATES + fps).distinct().sorted()) Pick(fps == n, "$n") { fps = n }
+            if (one == null) for (n in (RATES + fps).distinct().sorted()) Pick(fps == n, "$n") { fps = n; lastFps.value = n }
             else {
                 Pick(one.ms == null, stringResource(R.string.like_all)) { hold(null) }
                 for (ms in (HOLDS + listOfNotNull(one.ms)).distinct().sorted()) Pick(one.ms == ms, exact(ms)) { hold(ms) }

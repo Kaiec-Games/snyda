@@ -43,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -83,11 +82,12 @@ fun CaptureScreen(shots: List<Shot>, format: Aspect, chooseFormat: Boolean, onTa
     val c = LocalContext.current
     var at by rememberSaveable { mutableIntStateOf(0) }
     val shot = shots.getOrNull(at)
-    var aspect by rememberSaveable { mutableStateOf(format) }
+    // a new film starts with the format chosen last
+    var aspect by rememberSaveable { mutableStateOf(if (chooseFormat) c.kept("capture_format", Aspect.entries, format).value ?: format else format) }
     val ratio = (shot?.ratio ?: aspect.ratio).coerceIn(0.4f, 2.5f)
-    var filming by rememberSaveable { mutableStateOf(true) }
+    var filming by remember { c.kept("capture_video", true) }
     val video = filming && shot?.still != true
-    var front by rememberSaveable { mutableStateOf(false) }
+    var front by remember { c.kept("capture_front", false) }
     /** Length in ms (0 = photo) and address of the takes: all of them without [shots], else the one being looked at. */
     var takes by rememberSaveable { mutableStateOf(ArrayList<String>()) }
     var recording by remember { mutableStateOf<Recording?>(null) }
@@ -158,8 +158,8 @@ fun CaptureScreen(shots: List<Shot>, format: Aspect, chooseFormat: Boolean, onTa
             else if (shots.size > 1 && !reviewing) TextButton(::next, enabled = recording == null) { Text(stringResource(R.string.cap_skip)) }
         }
         if (shot != null) Text(shot.ask ?: stringResource(if (shot.still) R.string.fill_still else R.string.h_clip), Modifier.padding(horizontal = 20.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-        else if (chooseFormat && takes.isEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (a in Aspect.entries) Pill(aspect == a, { if (recording == null) aspect = a }) { Text(a.label, style = MaterialTheme.typography.labelMedium) }
+        else if (chooseFormat && takes.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (a in Aspect.entries) Pill(aspect == a, { if (recording == null) { aspect = a; c.kept("capture_format", Aspect.entries, a).value = a } }) { Text(a.label, style = MaterialTheme.typography.labelMedium) }
         }
         Text(when {
             reviewing -> stringResource(R.string.cap_saved)
@@ -195,7 +195,7 @@ fun CaptureScreen(shots: List<Shot>, format: Aspect, chooseFormat: Boolean, onTa
                 }
             }
         }
-        if (reviewing) Row(Modifier.height(126.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        if (reviewing) FlowRow(Modifier.height(126.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterVertically) {
             Tool(Icons.Rounded.Replay, stringResource(R.string.cap_again)) { takes = ArrayList() }
             GradientButton(stringResource(R.string.cap_use), { onTake(shot!!, takes.first().substringAfter('|').toUri()); next() }, icon = Icons.Rounded.Check)
         } else Column(Modifier.height(126.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -210,9 +210,9 @@ fun CaptureScreen(shots: List<Shot>, format: Aspect, chooseFormat: Boolean, onTa
                     Box(Modifier.fillMaxSize().border(4.dp, Color.White, CircleShape))
                     if (share > 0) CircularProgressIndicator({ share }, Modifier.fillMaxSize(), color = Skin.Lime, trackColor = Color.Transparent, strokeWidth = 5.dp)
                     if (video) Box(Modifier.size(if (recording != null) 28.dp else 56.dp).background(Color(0xFFFF3B5C), if (recording != null) RoundedCornerShape(7.dp) else CircleShape))
-                    else Box(Modifier.size(56.dp).background(Skin.brandWide, CircleShape), Alignment.Center) { Icon(Icons.Rounded.PhotoCamera, null, Modifier.rotate(tilt)) }
+                    else Box(Modifier.size(56.dp).background(Skin.brandWide, CircleShape), Alignment.Center) { Icon(Icons.Rounded.PhotoCamera, null, Modifier.spin(tilt)) }
                 }
-                IconButton({ front = !front }, enabled = recording == null && !busy && cam.both) { if (cam.both) Icon(Icons.Rounded.Cameraswitch, stringResource(R.string.cap_flip), Modifier.size(28.dp).rotate(tilt)) }
+                IconButton({ front = !front }, enabled = recording == null && !busy && cam.both) { if (cam.both) Icon(Icons.Rounded.Cameraswitch, stringResource(R.string.cap_flip), Modifier.size(28.dp).spin(tilt)) }
             }
         }
     }

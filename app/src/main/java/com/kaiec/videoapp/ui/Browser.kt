@@ -174,7 +174,7 @@ internal fun EffectBrowser(film: Film, s: Scene?, l: Layer?, seen: Scene?, vm: E
             BrandSlider(a, 0f..1f, Icons.Rounded.Opacity, percent(a), vm::endGesture) { v -> vm.gesture { f -> if (s != null) card(f) { it.copy(lookAmount = v) } else f.copy(lookAmount = v) } }
         })
         l != null && ((tab == R.string.enter && l.enter != Enter.NONE) || (tab == R.string.leave && l.until != null)) -> ({
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (tab == R.string.enter) soundPill(l.enter.sound); morePill() }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { if (tab == R.string.enter) soundPill(l.enter.sound); morePill() }
             if (more) {
                 val ms = l.pace ?: Layers.enterMs(l)
                 BrandSlider(ms / 1000f, 0.1f..3f, Icons.Rounded.Schedule, secs(ms), { vm.endGesture(); onShow(tab == R.string.leave) }) { v -> vm.gesture { f -> layer(f, l.copy(pace = (v * 20).roundToInt() * 50L)) } }

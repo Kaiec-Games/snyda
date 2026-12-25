@@ -105,14 +105,14 @@ fun ShareScreen(template: Film, onClose: () -> Unit) {
     val stickers by produceState(emptyList<Bitmap>(), template.id) {
         value = withContext(Dispatchers.IO) { template.scenes.flatMap { it.layers }.filter { it.shape == null }.mapNotNull { it.image }.distinct().mapNotNull { BitmapFactory.decodeFile(File(MyTemplates.stickersDir(template.id), it).path, BitmapFactory.Options().apply { inSampleSize = 4 }) } }
     }
-    fun keep() { if (t.author != template.author) MyTemplates.save(t); if (template.author == null) prefs.edit { putString("author", t.author) } }
+    fun keep() { if (t.author != template.author) MyTemplates.save(t) }
     BackHandler(onBack = onClose)
 
     Column(Modifier.fillMaxSize().blobBackground().statusBarsPadding().navigationBarsPadding().imePadding()) {
         TopRow(stringResource(R.string.share_template), onClose)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("${template.emoji ?: "⭐"} ${template.name}", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(author, { if (it.length <= 60) author = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.share_author)) }, singleLine = true, shape = RoundedCornerShape(16.dp))
+            OutlinedTextField(author, { if (it.length <= 60) { author = it; if (template.author == null) prefs.edit { putString("author", it.trim().ifEmpty { null }) } } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.share_author)) }, singleLine = true, shape = RoundedCornerShape(16.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Skin.Surface).padding(16.dp), Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.share_goes), style = MaterialTheme.typography.titleMedium)
                 val words = remember(template) { template.phrases() + template.fields.map { "${it.ask} ${it.example}" } }
