@@ -245,6 +245,8 @@ data class Film(
     val updated: Long = System.currentTimeMillis(),
     val name: String = "",
     val musicVolume: Float = 1f,
+    /** Clips are made equally loud, and the music steps back where one is heard. [Scene.volume] comes on top. */
+    val balance: Boolean = true,
     /** Voice of the film as a whole: stays where it is when cards move. */
     val speech: List<Speech> = emptyList(),
     /** Captions by what they belong to: a recording (file name), or a card (id) where nobody speaks. */

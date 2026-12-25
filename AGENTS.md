@@ -70,6 +70,8 @@ Voices and noises are not in that file. `MixProcessor` adds them while the film 
 
 A carol is a `Mood` with a `Song`: tune and chords as text in C, only tunes in the public domain, never someone's arrangement. `Carols.Plan` picks verses, shortened verses (`cuts`) and an introduction so that the song ends with the film. Sounds with `loop` last as long as their card or layer, those with `lead` end exactly when it appears.
 
+**Balance** (`Film.balance`, on by default). `film/Balance.kt` is free of Android and only knows levels: it makes clips equally loud and computes how far the music steps back all through the film. `film/Loudness.kt` decodes the sound of the used parts once and keeps the levels in files. What isn't measured yet counts as normally loud, so the preview starts without waiting (`Pipeline.Sound.unheard`). All pieces of a clip get the same volume, or cuts would be heard; noise that is hardly there is not raised.
+
 **Voice** (`film/Voice.kt`, `Film.spoken`). There is one running track (`Film.speech`, film time) and pieces pinned to a card (`Scene.speech`, relative to its start). `pinSpeech`/`unpinSpeech` convert between them and cut in pauses. Recording with a card selected is for that card and stops at its end. A new recording replaces what was heard there. Pinned pieces win over the track. Recordings are 16 bit, mono, 44.1 kHz, no header.
 
 **Pictures over a clip** (`Scene.over`, `Film.slots`). Such a card covers the start of the next one and takes no film time of its own.

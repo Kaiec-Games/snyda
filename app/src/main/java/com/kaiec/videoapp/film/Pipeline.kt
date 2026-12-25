@@ -105,25 +105,56 @@ object Pipeline {
     }
 
     /** The music, and the voices and noises that are added while it plays. */
-    private class Sound(val film: Film, val music: File?, val gain: Float, val voices: List<Speech>, val hits: List<Hit>) {
-        val ready get() = (music == null || music.exists()) && hits.all { it.sound.ready }
+    private class Sound(val film: Film, val music: File?, val gain: Float, val voices: List<Speech>, val hits: List<Hit>, val room: FloatArray?, val levels: Map<String, Float>, val unheard: Map<String, List<Int>>) {
+        val ready get() = (music == null || music.exists()) && hits.all { it.sound.ready } && unheard.isEmpty()
+        /** Has to be the same for all pieces of a clip, or cuts would be heard. */
+        fun level(s: Scene) = s.volume * (levels[s.uri] ?: 1f)
     }
 
-    private fun sound(c: Context, film: Film, all: List<Hit>): Sound {
+    private var ears: Loudness? = null
+    private fun loudness(c: Context) = synchronized(this) { ears ?: Loudness(File(c.noBackupFilesDir, "generated/loud")).also { ears = it } }
+
+    private suspend fun sound(c: Context, film: Film, all: List<Hit>): Sound {
+        readLengths(c, film)
+        val dir = Films.voiceDir(film.id); val voices = film.spoken().map { it.first }.filter { it.at < film.durationMs && File(dir, it.file).exists() }
+        val clips = film.base.filter { it.scene.kind == Kind.VIDEO && it.scene.volume > 0 && audible(c, it.scene) }
         // leave headroom when clips bring their own sound
-        val room = if (film.base.any { it.scene.kind == Kind.VIDEO && it.scene.volume > 0 }) 0.65f else 1f
-        val dir = Films.voiceDir(film.id)
-        return Sound(film, music(c, film), film.musicVolume * room, film.spoken().map { it.first }.filter { it.at < film.durationMs && File(dir, it.file).exists() }, all.map { it.copy(gain = it.gain * room) })
+        val less = 0.65f
+        if (!film.balance || clips.isEmpty()) (if (clips.isEmpty()) 1f else less).let { k -> return Sound(film, music(c, film), film.musicVolume * k, voices, all.map { it.copy(gain = it.gain * k) }, null, emptyMap(), emptyMap()) }
+        val ears = loudness(c); fun Scene.part() = startMs..endMs
+        val parts = clips.groupBy({ it.scene.uri!! }) { it.scene.part() }
+        val unheard = parts.mapValues { (u, p) -> ears.missing(u, p) }.filterValues { it.isNotEmpty() }
+        val known = parts.filterKeys { it !in unheard && ears.canHear(it) }
+        val cards = clips.map { s ->
+            val u = s.scene.uri!!; val there = if (u in known) ears.heard(u, listOf(s.scene.part()))?.presence ?: 0f else 1f
+            Balance.Card(s.at, s.end, 1 - (1 - Balance.BACK) * there * minOf(1f, s.scene.volume))
+        }
+        val hits = all.map { h ->
+            val end = h.at + maxOf(h.ms, h.sound.ms); val music = cards.filter { it.from < end && it.to > h.at }.minOfOrNull { it.music } ?: 1f
+            h.copy(gain = h.gain * (1 - (1 - less) * (1 - music) / (1 - Balance.BACK)))
+        }
+        return Sound(film, music(c, film), film.musicVolume, voices, hits, Balance.room(cards, film.durationMs), known.mapValues { (u, p) -> ears.heard(u, p)?.gain ?: 1f }, unheard)
+    }
+
+    /** Reading what is in a file takes a moment, so a big film asks for several at once. */
+    private suspend fun readLengths(c: Context, film: Film) = coroutineScope {
+        film.shown.mapNotNull { it.uri?.takeIf { u -> it.kind == Kind.VIDEO && !soundEnds.containsKey(u) } }.distinct().map { u -> async(Dispatchers.IO.limitedParallelism(4)) { soundEnd(c, u) } }.awaitAll()
     }
 
     /** Whether [compose] can put in all sound without having to make it first. */
     suspend fun hasSound(c: Context, film: Film, hits: List<Hit>) = withContext(Dispatchers.IO) { sound(c, film, hits).ready }
 
-    /** Makes the music of a film: all of it takes seconds, after a change only what sounds different is made. */
-    suspend fun makeSound(c: Context, film: Film, hits: List<Hit>) = make(withContext(Dispatchers.IO) { sound(c, film, hits) })
+    /** Makes the music of a film and listens to its clips: all of it takes seconds, after a change only what is new. */
+    suspend fun makeSound(c: Context, film: Film, hits: List<Hit>) = make(c, withContext(Dispatchers.IO) { sound(c, film, hits) })
 
-    private suspend fun make(s: Sound) { if (!s.ready) workshop.make("${s.music} ${s.hits.map { it.sound }.distinct()}") {
+    private suspend fun make(c: Context, s: Sound) { if (!s.ready) workshop.make("${s.music} ${s.hits.map { it.sound }.distinct()} ${s.unheard}") { coroutineScope {
         val go = currentCoroutineContext()::ensureActive
+        if (s.unheard.isNotEmpty()) launch(Dispatchers.IO) {
+            val t = System.nanoTime(); val some = Dispatchers.IO.limitedParallelism(3)
+            s.unheard.map { (u, p) -> async(some) { loudness(c).listen(c, u, p, go) } }.awaitAll()
+            trim(File(c.noBackupFilesDir, "generated/loud"), 4L shl 20)
+            android.util.Log.i("VideoApp", "listened to ${s.unheard.size} clips, ${s.unheard.values.sumOf { it.size }} pieces in ${(System.nanoTime() - t) / 1_000_000} ms")
+        }
         for (h in s.hits) { go(); h.sound.prepare() }
         if (s.music != null && !s.music.exists()) write(s.music) { tmp ->
             val t = System.nanoTime(); val film = s.film; val dir = s.music.parentFile!!; val parts = File(dir.parentFile, "parts")
@@ -131,7 +162,7 @@ object Pipeline {
             trim(parts, PARTS)
             android.util.Log.i("VideoApp", "music: ${film.durationMs} ms film in ${(System.nanoTime() - t) / 1_000_000} ms, $work")
         }
-    } }
+    } } }
 
     /** What plays beside the clips; null if there is nothing. Voices and noises that are ready don't wait for the music, but need something they can be added to. */
     private fun track(c: Context, s: Sound): EditedMediaItem? {
@@ -139,7 +170,7 @@ object Pipeline {
         if (music == null && s.voices.isEmpty() && hits.isEmpty()) return null
         val file = music ?: generated(c, "silence/${s.film.durationMs}.wav").also { if (!it.exists()) { trim(it.parentFile!!.apply { mkdirs() }, 0, 5); Composer.silence(it, s.film.durationMs) } }
         val dir = Films.voiceDir(s.film.id); val pcm = s.voices.map { it.file }.distinct().associateWith { File(dir, it).let { f -> val b = Voice.open(f); b to levels.getOrPut("$f ${f.length()} ${f.lastModified()}") { Voice.level(b) } } }
-        val mix = Voice.Mix(if (music == null) 0f else s.gain * Composer.level(music), s.voices.map { v -> pcm.getValue(v.file).let { (b, g) -> Voice.Take(v, b, g) } }, hits)
+        val mix = Voice.Mix(if (music == null) 0f else s.gain * Composer.level(music), s.voices.map { v -> pcm.getValue(v.file).let { (b, g) -> Voice.Take(v, b, g) } }, hits, s.room)
         return EditedMediaItem.Builder(MediaItem.fromUri(file.toUri())).setDurationUs(s.film.durationMs * 1000).setEffects(Effects(listOf(MixProcessor(mix)), emptyList())).build()
     }
     private val levels = ConcurrentHashMap<String, Float>()
@@ -165,8 +196,8 @@ object Pipeline {
      * wait for the soundtrack either: what isn't there yet is left out.
      */
     suspend fun compose(c: Context, film: Film, scale: Float, live: Live? = null, hits: List<Hit> = film.hits()): Composition {
-        val sound = withContext(Dispatchers.IO) { sound(c, film, hits) }
-        if (live == null) make(sound)
+        var sound = withContext(Dispatchers.IO) { sound(c, film, hits) }
+        if (live == null && !sound.ready) { make(c, sound); sound = withContext(Dispatchers.IO) { sound(c, film, hits) } }
         return withContext(Dispatchers.IO) {
             val w = (film.aspect.w * scale).toInt() / 2 * 2
             val h = (film.aspect.h * scale).toInt() / 2 * 2
@@ -174,13 +205,11 @@ object Pipeline {
             val apart = film.slots.any { it.over }
             val picture = EditedMediaItemSequence.Builder(if (apart) setOf(C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO))
             val now = live ?: Live(film)
-            // reading what is in a file takes a moment, so a big film asks for several at once
-            film.shown.mapNotNull { it.uri?.takeIf { u -> it.kind == Kind.VIDEO && !soundEnds.containsKey(u) } }.distinct().map { u -> async(Dispatchers.IO.limitedParallelism(4)) { soundEnd(c, u) } }.awaitAll()
-            for (s in film.shots) picture.addItem(item(c, film, now, s, w, h, sound = !apart))
+            for (s in film.shots) picture.addItem(item(c, film, now, s, w, h, sound.takeIf { !apart }))
             val sequences = mutableListOf(picture.build())
             fun Scene.heard() = kind == Kind.VIDEO && volume > 0 && now.plays(uri) && audible(c, this)
             if (apart && film.base.any { it.scene.heard() }) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
-                for (b in film.base) if (b.scene.heard()) addItem(clipSound(c, now, b.scene, b.at)) else addGap(b.scene.durationMs * 1000)
+                for (b in film.base) if (b.scene.heard()) addItem(clipSound(c, now, b.scene, b.at, sound)) else addGap(b.scene.durationMs * 1000)
             }.build()
             track(c, sound)?.let { sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItem(it).build() }
             Composition.Builder(sequences)
@@ -200,7 +229,7 @@ object Pipeline {
      * The sound of a clip begins with the next whole packet, up to 23 ms late, and slow motion stretches that. At the
      * beginning of the film it would push back all sound that follows, so that clip gives up as much at its end.
      */
-    private fun heard(c: Context, live: Live, s: Scene, atMs: Long): List<AudioProcessor> {
+    private fun heard(c: Context, live: Live, s: Scene, atMs: Long, sound: Sound): List<AudioProcessor> {
         val late = if (atMs > 0) 0 else runCatching {
             val x = MediaExtractor()
             try {
@@ -214,7 +243,7 @@ object Pipeline {
         val end = ((minOf(s.endMs, soundEnd(c, s.uri!!)) - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs)
         // changing the speed always holds back the last bit
         val slack = if (s.speed == 1f) 50 else 50 + (60 / s.speed).toLong()
-        return listOf(stereo(s.volume), Exactly(s.durationMs, atMs, late, end, slack) { live.from })
+        return (if (sound.film.balance) listOf(stereo(), LevelProcessor(sound.level(s))) else listOf(stereo(s.volume))) + listOf(Exactly(s.durationMs, atMs, late, end, slack) { live.from })
     }
 
     /** Where the sound of a file ends in ms, 0 without any. */
@@ -289,7 +318,7 @@ object Pipeline {
         MediaItem.ClippingConfiguration.Builder().setStartPositionMs(s.startMs).setEndPositionMs(s.endMs).build()
     ).build()).setDurationUs(s.sourceMs * 1000).apply { if (s.speed != 1f) setSpeed(ConstantSpeed(s.speed)) }
 
-    private fun clipSound(c: Context, live: Live, s: Scene, atMs: Long) = clip(s).setRemoveVideo(true).setEffects(Effects(heard(c, live, s, atMs), emptyList())).build()
+    private fun clipSound(c: Context, live: Live, s: Scene, atMs: Long, sound: Sound) = clip(s).setRemoveVideo(true).setEffects(Effects(heard(c, live, s, atMs, sound), emptyList())).build()
 
     /** Crop, turn, mirror and all movement in one go, sampled from the full source so zooming stays sharp. */
     private class FramingEffect(val live: Live, val s: Scene, val w: Int, val h: Int, val clock: Clock) : MatrixTransformation {
@@ -322,7 +351,7 @@ object Pipeline {
         override fun getNextSpeedChangeTimeUs(timeUs: Long) = C.TIME_UNSET
     }
 
-    private fun item(c: Context, film: Film, live: Live, shot: Film.Shot, w: Int, h: Int, sound: Boolean): EditedMediaItem {
+    private fun item(c: Context, film: Film, live: Live, shot: Film.Shot, w: Int, h: Int, sound: Sound?): EditedMediaItem {
         val card = shot.scene; val slot = film.slots.first { it.scene.id == card.id }
         // one missing clip must not keep the whole film from playing
         val s = if (!live.plays(card.uri) || lost(c, card)) card.copy(kind = Kind.TITLE, uri = null, startMs = 0, endMs = card.durationMs) else card
@@ -332,7 +361,7 @@ object Pipeline {
         // time-lapse would otherwise bring every picture of the source, hundreds in a second. Last, when they are small already
         if (s.isClip && s.speed > 1f) fx += Thin()
         val media = MediaItem.Builder()
-        val loud = sound && s.kind == Kind.VIDEO && s.volume > 0 && audible(c, s)
+        val loud = sound != null && s.kind == Kind.VIDEO && s.volume > 0 && audible(c, s)
         val b = if (s.isClip) clip(s).setRemoveAudio(!loud) else {
             val own = s.kind == Kind.TITLE || s.kind == Kind.EMPTY
             val uri = if (own) titleFile(c, s, w, h).toUri() else s.uri!!.toUri()
@@ -340,7 +369,7 @@ object Pipeline {
                 .setMimeType(if (own) MimeTypes.IMAGE_PNG else typeOf(c, uri))
             EditedMediaItem.Builder(media.build()).setDurationUs(s.durationMs * 1000).setFrameRate(30)
         }
-        return b.setEffects(Effects(if (loud) heard(c, live, s, shot.at) else emptyList(), fx)).build()
+        return b.setEffects(Effects(if (loud) heard(c, live, s, shot.at, sound!!) else emptyList(), fx)).build()
     }
 
     /** Stands in for a clip that is still missing; movement can be seen on it. */

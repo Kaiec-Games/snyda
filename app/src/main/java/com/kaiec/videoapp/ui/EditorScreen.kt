@@ -306,7 +306,11 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
                 when (p) {
                     Panel.FRAME -> FramePanel(s, vm)
                     Panel.SPEED -> SpeedPanel(s, vm)
-                    Panel.VOLUME -> BrandSlider(s.volume, 0f..1.5f, if (s.volume == 0f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, percent(s.volume), vm::endGesture) { v -> vm.gesture { f -> f.update(s.id) { it.copy(volume = v) } } }
+                    Panel.VOLUME -> {
+                        BrandSlider(s.volume, 0f..1.5f, if (s.volume == 0f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, percent(s.volume), vm::endGesture) { v -> vm.gesture { f -> f.update(s.id) { it.copy(volume = v) } } }
+                        BalancePill(film, vm)
+                        Text(stringResource(R.string.balance_hint), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
+                    }
                     Panel.VOICE -> VoicePanel(film, s, vm, recording, ready, level, onRecord) { open(Panel.CAPTIONS) }
                     else -> {}
                 }

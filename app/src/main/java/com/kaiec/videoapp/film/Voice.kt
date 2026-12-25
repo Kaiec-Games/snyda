@@ -78,9 +78,10 @@ object Voice {
 
     /**
      * Lays voices and noises over the music. While someone speaks the music steps back and returns softly. Computes
-     * any part of the film, so it can work while the film is playing.
+     * any part of the film, so it can work while the film is playing. [room] is how loud the music may be because of the
+     * clips, see [Balance.room].
      */
-    class Mix(private val musicGain: Float, private val takes: List<Take>, private val hits: List<com.kaiec.videoapp.music.Hit> = emptyList()) {
+    class Mix(private val musicGain: Float, private val takes: List<Take>, private val hits: List<com.kaiec.videoapp.music.Hit> = emptyList(), private val room: FloatArray? = null) {
         private var duck = 1f; private var next = -1
         private val speech = FloatArray(BLOCK); private val talking = BooleanArray(BLOCK)
 
@@ -99,7 +100,7 @@ object Voice {
             next = start + n
             for (i in 0 until n) {
                 duck += if (talking[i]) (DUCK - duck) * DOWN else (1f - duck) * UP
-                val g = musicGain * duck
+                val g = musicGain * if (room == null) duck else minOf(duck, room.at(start + i))
                 l[i] = l[i] * g + speech[i]; r[i] = r[i] * g + speech[i]
             }
             if (hits.isNotEmpty()) {
@@ -107,6 +108,11 @@ object Voice {
                 // several at once may be too loud: bend instead of cut
                 for (i in 0 until n) { l[i] = soft(l[i]); r[i] = soft(r[i]) }
             }
+        }
+
+        private fun FloatArray.at(sample: Int): Float {
+            val x = sample * (1000f / RATE / Balance.GRID); val i = x.toInt()
+            return if (i + 1 >= size) last() else this[i] + (this[i + 1] - this[i]) * (x - i)
         }
     }
 

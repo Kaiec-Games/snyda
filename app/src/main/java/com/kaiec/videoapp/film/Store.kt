@@ -115,7 +115,7 @@ object MyTemplates : Store("templates") {
 
 // Internal rather than private so that tests can check that old files stay readable
 internal fun writeFilm(f: Film) = JSONObject().put("id", f.id).put("name", f.name).put("mood", f.mood?.name).put("seed", f.seed)
-    .put("aspect", f.aspect.name).put("updated", f.updated).put("musicVolume", f.musicVolume.toDouble()).put("speech", f.speech.json())
+    .put("aspect", f.aspect.name).put("updated", f.updated).put("musicVolume", f.musicVolume.toDouble()).put("balance", f.balance).put("speech", f.speech.json())
     .put("cues", JSONObject().also { o ->
         // what belonged to deleted cards and recordings is dropped here
         val alive = f.scenes.map { it.id } + (f.speech + f.scenes.flatMap { it.speech }).map { it.file }
@@ -204,4 +204,7 @@ internal fun readFilm(o: JSONObject) = Film(
             } ?: Framing(),
         )
     },
-)
+).let { f ->
+    // in older films someone may have made up for quiet clips by hand
+    f.copy(balance = o.optBoolean("balance", f.scenes.all { it.volume == 0f || it.volume == 1f }))
+}

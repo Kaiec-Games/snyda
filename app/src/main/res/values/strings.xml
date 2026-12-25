@@ -106,6 +106,8 @@
     <string name="speed">Speed</string>
     <string name="speed_hint">Below 1× is slow motion, above is time-lapse</string>
     <string name="volume">Volume</string>
+    <string name="balance">Balance sound</string>
+    <string name="balance_hint">For the whole film: makes all clips equally loud. Where a clip can be heard, the music gets quieter.</string>
     <string name="voice">Voice</string>
     <string name="record">Record</string>
     <string name="stop">Stop</string>

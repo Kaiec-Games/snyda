@@ -106,6 +106,8 @@
     <string name="speed">Tempo</string>
     <string name="speed_hint">Unter 1× ist Zeitlupe, darüber Zeitraffer</string>
     <string name="volume">Lautstärke</string>
+    <string name="balance">Ton abstimmen</string>
+    <string name="balance_hint">Für den ganzen Film: Alle Clips werden gleich laut. Wo ein Clip zu hören ist, wird die Musik leiser.</string>
     <string name="voice">Stimme</string>
     <string name="record">Aufnehmen</string>
     <string name="stop">Stopp</string>

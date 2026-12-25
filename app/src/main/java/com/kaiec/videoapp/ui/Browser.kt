@@ -299,6 +299,7 @@ internal fun MusicBrowser(film: Film, vm: EditorViewModel, onSnapped: (Int) -> U
                 val new = film.snappedToBeat(); val n = film.scenes.zip(new.scenes).count { (a, b) -> a != b }
                 vm.commit { it.snappedToBeat() }; onSnapped(n); if (n > 0) onShow()
             }
+            if (film.base.any { it.scene.kind == Kind.VIDEO && it.scene.volume > 0 }) BalancePill(film, vm)
         }
         BrandSlider(film.musicVolume, 0f..1f, Icons.AutoMirrored.Rounded.VolumeUp, percent(film.musicVolume), vm::endGesture) { v -> vm.gesture { it.copy(musicVolume = v) } }
     })

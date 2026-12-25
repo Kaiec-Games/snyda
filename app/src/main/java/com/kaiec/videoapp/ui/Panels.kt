@@ -153,6 +153,10 @@ fun SpeedPanel(s: Scene, vm: EditorViewModel) {
     Text(stringResource(R.string.speed_hint), color = Skin.Muted, style = MaterialTheme.typography.bodySmall)
 }
 
+/** For the whole film, but shown where volume is set. */
+@Composable
+internal fun BalancePill(film: Film, vm: EditorViewModel) = Tool(Icons.Rounded.GraphicEq, stringResource(R.string.balance), tint = Skin.Yellow, on = film.balance) { vm.commit { it.copy(balance = !it.balance) } }
+
 /** How long the card is shown; a tap opens the field for any other time. */
 @Composable
 internal fun LengthPill(s: Scene, vm: EditorViewModel) {
