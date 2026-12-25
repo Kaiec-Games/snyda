@@ -75,7 +75,7 @@ fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onAuto: (List<String>
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StartCard(Icons.Rounded.PhotoLibrary, stringResource(R.string.from_clips), stringResource(R.string.from_clips_sub), Skin.brand, Modifier.weight(1f)) {
                     pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                 }
@@ -173,9 +173,9 @@ private fun StartRow(icon: ImageVector, tint: Color, title: String, sub: String,
 
 @Composable
 private fun StartCard(icon: ImageVector, title: String, sub: String, brush: Brush, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.height(150.dp).clip(RoundedCornerShape(26.dp)).background(brush).bouncyClick(onClick = onClick).padding(16.dp)) {
+    Column(modifier.fillMaxHeight().heightIn(min = 150.dp).clip(RoundedCornerShape(26.dp)).background(brush).bouncyClick(onClick = onClick).padding(16.dp)) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(34.dp))
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.heightIn(min = 6.dp).weight(1f))
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(sub, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
     }
