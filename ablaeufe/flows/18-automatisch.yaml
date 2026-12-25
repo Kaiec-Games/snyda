@@ -1,0 +1,47 @@
+# Aufgabe: Aus vielen Aufnahmen automatisch einen kurzen Film machen
+# Ziel: Clips und Fotos hineinwerfen, Länge wählen, das Ergebnis anpassen
+# Start: leer
+appId: com.kaiec.videoapp
+---
+- launchApp
+- extendedWaitUntil: { visible: "Automatisch schneiden", timeout: 15000 }
+- tapOn: "Automatisch schneiden"
+- extendedWaitUntil: { visible: "Fotos", timeout: 8000 }
+- tapOn: "Video vom .* 00:08"
+- tapOn: "Video vom .* 00:07"
+- tapOn: { text: "Foto wurde .*", index: 0 }
+- tapOn: { text: "Foto wurde .*", index: 1 }
+- tapOn: "(Hinzufügen|Fertig).*"
+- extendedWaitUntil: { visible: ".* von 4 im Film", timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+# Snyda hat alles angesehen und einen Film daraus gemacht. Was hell ist, kommt darin vor.
+- takeScreenshot: "1"
+- tapOn: "Andere"
+- waitForAnimationToEnd: { timeout: 1500 }
+- eraseText
+- inputText: "8"
+- tapOn: "OK"
+- waitForAnimationToEnd: { timeout: 8000 }
+# Länge selbst eingegeben: Alles rückt zusammen und bleibt auf dem Takt.
+- takeScreenshot: "2"
+- tapOn: { text: "Im Film", index: 0 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- tapOn: "Immer dabei"
+- waitForAnimationToEnd: { timeout: 6000 }
+- assertVisible: "Nie dabei"
+# Zweimal angetippt: Dieses Bild kommt nie in den Film.
+- takeScreenshot: "3"
+- tapOn: "Film erstellen"
+- extendedWaitUntil: { visible: "Ansehen", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: "Karte 1"
+- waitForAnimationToEnd: { timeout: 2000 }
+- scrollUntilVisible: { element: "Ersetzen", direction: DOWN, centerElement: false }
+- tapOn: "Ersetzen"
+- extendedWaitUntil: { visible: "Noch nicht verwendet", timeout: 5000 }
+- waitForAnimationToEnd: { timeout: 1500 }
+# Ein gewöhnlicher Film aus Karten. Beim Ersetzen liegt bereit, was übrig geblieben ist.
+- takeScreenshot: "4"
+- tapOn: "Nicht verwendet, Nummer 1"
+- waitForAnimationToEnd: { timeout: 6000 }
+- assertVisible: "Rückgängig"
