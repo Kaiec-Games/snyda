@@ -73,6 +73,7 @@ class AutoTest {
         // five times the same thing, the third is the best
         val same = List(5) { photo(it, at = it * 3000L, look = 7, good = if (it == 2) 1f else 0.6f) } + List(10) { photo(20 + it) }
         val g = Auto.film(same, emptyMap(), 30_000, null, 0).scenes.map { it.uri }; assertTrue("$g", "p2" in g && listOf("p0", "p1", "p3", "p4").none { it in g })
+        assertEquals("the best ones first", "p2", Auto.film(same, mapOf("p2" to Auto.Mark.OUT), 30_000, null, 0).spare[0].uri)
         val h = Auto.film(same, mapOf("p1" to Auto.Mark.IN), 30_000, null, 0).scenes.map { it.uri }; assertTrue("$h", "p1" in h && "p2" !in h)
     }
 
@@ -109,6 +110,7 @@ class AutoTest {
         val f = Film(scenes = listOf(Scene(id = "1", kind = Kind.PHOTO, uri = "a", endMs = 2000), Scene(id = "2", kind = Kind.VIDEO, uri = "v", sourceMs = 9000, startMs = 1000, endMs = 4000)), spare = listOf(Medium("b", 0), Medium("c", 5000)))
         val g = f.take(Medium("c", 5000), "2"); assertEquals("c", g.scenes[1].uri); assertEquals(3000, g.scenes[1].durationMs); assertEquals(listOf(Medium("b", 0), Medium("v", 9000)), g.spare)
         assertEquals(f.scenes[1].uri, g.take(Medium("v", 9000), "2").scenes[1].uri)
+        assertEquals(Move.NONE, f.update("1") { it.copy(move = Move.IN) }.take(Medium("c", 5000), "1").scenes[0].move)
         val h = f.take(Medium("b", 0), null, "1"); assertEquals(listOf("a", "b", "v"), h.scenes.map { it.uri }); assertEquals(listOf(Medium("c", 5000)), h.spare)
     }
 

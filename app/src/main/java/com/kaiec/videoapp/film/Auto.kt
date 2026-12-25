@@ -114,7 +114,8 @@ object Auto {
             }
         }
         val used = scenes.map { it.uri }.toSet()
-        return Film(id, scenes, mood, aspect = aspect, spare = all.map { it.medium }.filter { it.uri !in used })
+        // the best ones first, as they are offered in this order
+        return Film(id, scenes, mood, aspect = aspect, spare = all.filter { it.medium.uri !in used }.sortedByDescending { s -> s.glances.maxOfOrNull { it.quality } ?: 0f }.map { it.medium })
     }
 
     /** One after the other: good, unlike the ones already chosen, and from a time of which there is nothing yet. */

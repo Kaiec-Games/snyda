@@ -65,5 +65,5 @@ fun Film.take(m: Medium, sceneId: String?, after: String? = null): Film {
     val rest = spare.filter { it != m }; val old = scenes.find { it.id == sceneId }
     if (old == null) return copy(spare = rest, scenes = scenes.toMutableList().apply { add(indexOfFirst { it.id == after }.let { if (it < 0) size else it + 1 }, Scene(kind = Kind.EMPTY, endMs = if (m.ms > 0) minOf(m.ms, 4000) else PHOTO_MS).with(m)) })
     val gone = old.uri?.takeIf { u -> (old.kind == Kind.VIDEO || old.kind == Kind.PHOTO) && scenes.none { it.id != old.id && it.uri == u } }?.let { Medium(it, if (old.kind == Kind.VIDEO) old.sourceMs else 0) }
-    return copy(spare = rest + listOfNotNull(gone), scenes = scenes.map { if (it.id == sceneId) it.with(m) else it })
+    return copy(spare = rest + listOfNotNull(gone), scenes = scenes.map { if (it.id == sceneId) it.with(m).let { s -> if (m.ms > 0 && old.kind == Kind.PHOTO) s.copy(move = Move.NONE) else s } else it })
 }
