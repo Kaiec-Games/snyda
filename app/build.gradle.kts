@@ -45,7 +45,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
-    testOptions { unitTests.all { it.maxParallelForks = 2; it.systemProperty("java.util.concurrent.ForkJoinPool.common.parallelism", "4") } }
+    testOptions { unitTests.all { it.maxParallelForks = 2; it.maxHeapSize = "2g"; it.systemProperty("java.util.concurrent.ForkJoinPool.common.parallelism", "4") } }
 }
 
 kotlin {

@@ -63,41 +63,42 @@ object Voice {
         return best
     }
 
-    /** A piece of a recording at a place in the film. */
-    class Take(val piece: Speech, val pcm: ShortBuffer)
+    /** A piece of a recording at a place in the film. [gain] evens out quiet recordings. */
+    class Take(val piece: Speech, val pcm: ShortBuffer, val gain: Float = level(pcm))
 
     /** The recording without loading it into memory. */
     fun open(f: File): ShortBuffer = RandomAccessFile(f, "r").use { it.channel.map(FileChannel.MapMode.READ_ONLY, 0, it.length()) }.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
 
+    /** Up to full height, but don't blow up silence; all pieces of a recording get the same gain. */
+    fun level(pcm: ShortBuffer): Float {
+        var peak = 1; val a = ShortArray(8192); val b = pcm.duplicate(); b.rewind()
+        while (b.hasRemaining()) { val n = minOf(a.size, b.remaining()); b.get(a, 0, n); for (i in 0 until n) peak = max(peak, abs(a[i].toInt())) }
+        return minOf(0.85f / (peak / 32768f), 6f) / 32768f
+    }
+
     /**
-     * Lays voices over the music, block by block. While someone speaks the music steps back and returns
-     * softly. [music] fills the next samples, or is null when there is none.
+     * Lays voices and noises over the music. While someone speaks the music steps back and returns softly. Computes
+     * any part of the film, so it can work while the film is playing.
      */
-    fun mix(music: ((FloatArray, FloatArray, Int) -> Unit)?, musicGain: Float, takes: List<Take>, durationMs: Long, hits: List<com.kaiec.videoapp.music.Hit> = emptyList(), sink: (FloatArray, FloatArray, Int) -> Unit) {
-        val size = (durationMs * RATE / 1000).toInt()
-        // even out quiet recordings, but don't blow up silence; all pieces of a recording get the same gain
-        val gains = takes.associate { it.piece.file to it.pcm }.mapValues { (_, pcm) ->
-            var peak = 1; for (i in 0 until pcm.limit()) peak = max(peak, abs(pcm.get(i).toInt()))
-            minOf(0.85f / (peak / 32768f), 6f) / 32768f
-        }
-        val l = FloatArray(RATE); val r = FloatArray(RATE); val speech = FloatArray(RATE); val talking = BooleanArray(RATE)
-        val down = 1f / (RATE * 0.05f); val up = 1f / (RATE * 0.35f); val fade = RATE / 200f
-        var duck = 1f; var start = 0
-        while (start < size) {
-            val n = minOf(RATE, size - start)
-            speech.fill(0f); talking.fill(false)
+    class Mix(private val musicGain: Float, private val takes: List<Take>, private val hits: List<com.kaiec.videoapp.music.Hit> = emptyList()) {
+        private var duck = 1f; private var next = -1
+        private val speech = FloatArray(BLOCK); private val talking = BooleanArray(BLOCK)
+
+        /** [l] and [r] hold [n] samples of the music from [start] on, at most [BLOCK]. */
+        fun run(l: FloatArray, r: FloatArray, start: Int, n: Int) {
+            speech.fill(0f, 0, n); talking.fill(false, 0, n)
             for (t in takes) {
                 val p = t.piece; val from = (p.at * RATE / 1000).toInt(); val src = (p.from * RATE / 1000).toInt()
-                val len = minOf(((p.to - p.from) * RATE / 1000).toInt(), t.pcm.limit() - src, size - from)
-                val gain = gains.getValue(p.file)
+                val len = minOf(((p.to - p.from) * RATE / 1000).toInt(), t.pcm.limit() - src)
                 for (i in max(0, start - from) until minOf(len, start + n - from)) {
-                    speech[from + i - start] += t.pcm.get(src + i) * gain * minOf(1f, i / fade, (len - i) / fade); talking[from + i - start] = true
+                    speech[from + i - start] += t.pcm.get(src + i) * t.gain * minOf(1f, i / FADE, (len - i) / FADE); talking[from + i - start] = true
                 }
             }
-            if (start == 0 && talking[0]) duck = DUCK
-            l.fill(0f); r.fill(0f); music?.invoke(l, r, n)
+            // after a jump, and at the beginning
+            if (start != next) duck = if (talking[0]) DUCK else 1f
+            next = start + n
             for (i in 0 until n) {
-                duck += if (talking[i]) (DUCK - duck) * down else (1f - duck) * up
+                duck += if (talking[i]) (DUCK - duck) * DOWN else (1f - duck) * UP
                 val g = musicGain * duck
                 l[i] = l[i] * g + speech[i]; r[i] = r[i] * g + speech[i]
             }
@@ -106,10 +107,13 @@ object Voice {
                 // several at once may be too loud: bend instead of cut
                 for (i in 0 until n) { l[i] = soft(l[i]); r[i] = soft(r[i]) }
             }
-            sink(l, r, n); start += n
         }
     }
 
+    const val BLOCK = 4096
+    private const val DOWN = 1f / (RATE * 0.05f)
+    private const val UP = 1f / (RATE * 0.35f)
+    private const val FADE = RATE / 200f
     private fun soft(x: Float): Float { val a = abs(x); return if (a <= 0.8f) x else (0.8f + 0.2f * kotlin.math.tanh((a - 0.8f) / 0.2f)) * (if (x < 0) -1 else 1) }
     private const val DUCK = 0.3f
 }

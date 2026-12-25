@@ -105,8 +105,8 @@ class FilmTest {
     @Test fun voiceDucksMusic() {
         val pcm = java.nio.ShortBuffer.wrap(ShortArray(RATE * 3) { 8000 })
         fun mix(music: Boolean, takes: List<Voice.Take>, ms: Long): Bus {
-            val out = Bus((ms * RATE / 1000).toInt()); var p = 0
-            Voice.mix(if (music) { l, r, n -> l.fill(0.5f, 0, n); r.fill(0.5f, 0, n) } else null, 1f, takes, ms) { l, r, n -> l.copyInto(out.l, p, 0, n); r.copyInto(out.r, p, 0, n); p += n }
+            val out = Bus((ms * RATE / 1000).toInt()); val x = Voice.Mix(1f, takes); val l = FloatArray(Voice.BLOCK); val r = FloatArray(Voice.BLOCK)
+            for (p in 0 until out.size step Voice.BLOCK) { val n = minOf(Voice.BLOCK, out.size - p); l.fill(if (music) 0.5f else 0f); r.fill(if (music) 0.5f else 0f); x.run(l, r, p, n); l.copyInto(out.l, p, 0, n); r.copyInto(out.r, p, 0, n) }
             return out
         }
         val m = mix(true, listOf(Voice.Take(Speech("a", 500, 1500, 1000), pcm), Voice.Take(Speech("a", 0, 3000, 3500), pcm)), 4000)

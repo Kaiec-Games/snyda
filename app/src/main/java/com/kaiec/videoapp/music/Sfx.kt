@@ -24,13 +24,16 @@ enum class Sound(@StringRes val label: Int, val gain: Float, internal val second
     val ms get() = (seconds * 1000).toLong()
 
     /** Peak 1, computed once. */
-    internal val wave: Bus by lazy {
+    private val made = lazy {
         Bus((seconds * RATE).toInt()).also { b ->
             Noises(b, Random(ordinal * 31 + 7)).make(this)
             val peak = max(b.l.maxOf { abs(it) }, b.r.maxOf { abs(it) }).coerceAtLeast(1e-6f); val fade = 200
             for (i in 0 until b.size) { val g = (if (loop) 1f else min(1f, (b.size - 1 - i) / fade.toFloat())) / peak; b.l[i] *= g; b.r[i] *= g }
         }
     }
+    internal val wave: Bus by made
+    val ready get() = made.isInitialized()
+    fun prepare() { wave }
 }
 
 /** A noise at a moment of the film; [ms] = how long one that repeats goes on. */

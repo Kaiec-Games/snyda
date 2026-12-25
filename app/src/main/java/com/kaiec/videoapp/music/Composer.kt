@@ -1,13 +1,9 @@
 package com.kaiec.videoapp.music
 
-import java.io.DataInputStream
 import java.io.File
-import java.nio.ByteBuffer
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlin.math.tanh
 import kotlin.random.Random
 
 /** A style of our own, or a carol with a fixed tune ([song]). */
@@ -52,7 +48,7 @@ class Curve(private val points: List<Pair<Long, Float>>) {
  * 'o' = soft hit, '-' = rest. Chords are scale degrees.
  */
 object Composer {
-    fun beatMs(m: Mood): Double = 60_000 / m.bpm
+    fun beatMs(m: Mood): Double = Grid.step(m.bpm) * 4000.0 / RATE
 
     private class Mode(val scale: IntArray, val penta: IntArray, val progressions: List<List<Int>>)
 
@@ -99,103 +95,60 @@ object Composer {
 
     private fun swing(m: Mood) = when (m) { Mood.LOFI -> 0.3; Mood.FUNK -> 0.14; else -> 0.0 }
     internal fun edge(e: Double, x: Double) = ((e - x + 0.06) / 0.12).coerceIn(0.0, 1.0)
-    internal fun beats(m: Mood, seconds: Double) = max(1, (seconds * m.bpm / 60).roundToInt())
 
     /**
      * When the big drum is heard in a piece, in milliseconds, with its strength 0..1. Where it is silent the
      * first and third beat take its place, softly. Costs nothing, so effects can follow the music.
      */
-    fun kicks(mood: Mood?, durationMs: Long, energy: Curve): List<Pair<Long, Float>> {
-        mood?.song?.let { return Carols.kicks(it, beats(mood, durationMs / 1000.0), durationMs, energy) }
-        val seconds = durationMs / 1000.0; val out = ArrayList<Pair<Long, Float>>()
-        val beats = if (mood == null) ceil(seconds * 2).toInt() else beats(mood, seconds)
-        val step = (if (mood == null) 0.5 else seconds / beats) / 4
+    fun kicks(mood: Mood?, durationMs: Long, energyCurve: Curve): List<Pair<Long, Float>> {
+        if (mood == null) return (0 until durationMs step 500).map { it to 0.7f }
+        mood.song?.let { return Carols.kicks(it, mood.bpm, durationMs, energyCurve) }
+        val out = ArrayList<Pair<Long, Float>>(); val grid = Grid(mood.bpm, durationMs); val beats = grid.beats; val energy = Levels(energyCurve, grid, 16)
         for (bar in 0 until ceil(beats / 4.0).toInt()) {
-            val mid = (bar + 0.5) * step * 16000; val end = bar * 4 + 4 >= beats
-            val lift = !end && energy.at(mid + step * 16000) - energy.at(mid) > 0.12
+            val mid = (bar + 0.5) * 16; val end = bar * 4 + 4 >= beats
+            val lift = !end && energy.at(mid + 16) - energy.at(mid) > 0.12
             val hits = java.util.TreeMap<Int, Double>()
-            if (mood == null) for (s in 0 until 16 step 4) hits[s] = 0.7
-            else {
-                if (!end) for (d in drums(mood, bar, lift)) d.pattern.forEachIndexed { s, c -> if (c != '-') {
-                    val e = energy.at((bar * 16 + s) * step * 1000); val g = edge(e, d.from) * (1 - edge(e, d.to)) * (if (c == 'x') 1.0 else 0.5)
-                    if (g > 0.02) hits[s] = max(hits[s] ?: 0.0, g)
-                } }
-                if (hits.isEmpty()) { hits[0] = 0.4; hits[8] = 0.3 }
-            }
-            for ((s, g) in hits) { val t = ((bar * 16 + s + (if (s % 2 == 1 && mood != null) swing(mood) else 0.0)) * step * 1000).toLong(); if (t < durationMs) out += t to g.toFloat() }
-        }
-        return out
-    }
-
-    /** The whole piece in memory; fine for short ones. */
-    fun render(mood: Mood, durationMs: Long, seed: Int = 1, energy: Curve = Curve.flat(0.75f), joy: Curve = Curve.flat(0.7f)): Bus {
-        val out = Bus((durationMs / 1000.0 * RATE).toInt()); var p = 0
-        val master = Master(mood, out.size)
-        play(mood, durationMs, seed, energy, joy) { l, r, n -> master.hear(l, r, n); l.copyInto(out.l, p, 0, n); r.copyInto(out.r, p, 0, n); p += n }
-        master.finish(out.l, out.r, out.size)
-        return out
-    }
-
-    /** The same into a file, however long: only a few bars are in memory at a time. [go] is asked before each of them and throws to stop. */
-    fun render(file: File, mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve, go: () -> Unit = {}) {
-        val size = (durationMs / 1000.0 * RATE).toInt(); val master = Master(mood, size)
-        val raw = File(file.path + ".raw"); val blocks = ArrayList<Int>(); file.parentFile?.mkdirs()
-        try {
-            raw.outputStream().use { o ->
-                play(mood, durationMs, seed, energy, joy) { l, r, n ->
-                    go(); master.hear(l, r, n)
-                    val b = ByteBuffer.allocate(n * 8); b.asFloatBuffer().put(l, 0, n).put(r, 0, n); blocks += n; o.write(b.array())
-                }
-            }
-            DataInputStream(raw.inputStream()).use { d -> WavWriter(file, size).use { w ->
-                for (n in blocks) {
-                    go(); val l = FloatArray(n); val r = FloatArray(n)
-                    ByteBuffer.wrap(ByteArray(n * 8).also(d::readFully)).asFloatBuffer().get(l).get(r)
-                    master.finish(l, r, n); w.write(l, r, n)
-                }
+            if (!end) for (d in drums(mood, bar, lift)) d.pattern.forEachIndexed { s, c -> if (c != '-') {
+                val e = energy.at((bar * 16 + s).toDouble()); val g = edge(e, d.from) * (1 - edge(e, d.to)) * (if (c == 'x') 1.0 else 0.5)
+                if (g > 0.02) hits[s] = max(hits[s] ?: 0.0, g)
             } }
-        } finally { raw.delete() }
+            if (hits.isEmpty()) { hits[0] = 0.4; hits[8] = 0.3 }
+            for ((s, g) in hits) { val t = grid.ms(bar * 16 + s + (if (s % 2 == 1) swing(mood) else 0.0)).toLong(); if (t < durationMs) out += t to g.toFloat() }
+        }
+        return out
     }
 
-    /** Glue: soft clip, normalise to a common peak, fade the very end. The peak is known only after the last block. */
-    private class Master(mood: Mood, val size: Int) {
-        private val drive = if (mood == Mood.WIDE || mood == Mood.DREAM || mood.song != null) 1.0 else 1.25
-        private val fade = (minOf(1.2, size / RATE.toDouble() / 4) * RATE).toInt().coerceAtLeast(1)
-        private var peak = 1e-6; private var done = 0
-        fun hear(l: FloatArray, r: FloatArray, n: Int) = repeat(n) { i ->
-            l[i] = tanh(l[i] * drive).toFloat(); r[i] = tanh(r[i] * drive).toFloat()
-            peak = max(peak, max(abs(l[i]), abs(r[i])).toDouble())
-        }
-        fun finish(l: FloatArray, r: FloatArray, n: Int) {
-            val g = 0.84 / peak
-            for (i in 0 until n) { val f = (g * minOf(1.0, (size - done - i).toDouble() / fade)).toFloat(); l[i] *= f; r[i] *= f }
-            done += n
-        }
-    }
+    private fun score(mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve) = mood.song?.let { Carols.write(it, mood.bpm, durationMs, seed, energy, joy) } ?: write(mood, durationMs, seed, energy, joy)
 
-    /** Plays the piece bar by bar and hands over finished sound, before mastering. */
-    private fun play(mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve, sink: (FloatArray, FloatArray, Int) -> Unit) {
-        mood.song?.let { return Carols.play(it, beats(mood, durationMs / 1000.0), durationMs, seed, energy, joy, sink) }
+    /**
+     * Makes the soundtrack for a film, however long. What it has in common with [older] ones is taken from there and
+     * from [parts]. Play it with [level]. [go] is asked often and throws to stop. Returns what was to do, for the log.
+     */
+    fun render(file: File, mood: Mood, durationMs: Long, seed: Int, energy: Curve, joy: Curve, parts: File, older: List<File> = emptyList(), go: () -> Unit = {}): String =
+        Studio(parts, older).play(score(mood, durationMs, seed, energy, joy), file, go).toString()
+
+    fun level(file: File) = WavFile.level(file)
+    fun silence(file: File, durationMs: Long) = WavFile.silence(file, (durationMs * RATE / 1000).toInt())
+
+    private fun write(mood: Mood, durationMs: Long, seed: Int, energyCurve: Curve, joyCurve: Curve): Score {
         val rnd = Random(seed * 7919 + mood.ordinal)
-        val seconds = durationMs / 1000.0
-        val beats = beats(mood, seconds)
-        val beat = seconds / beats          // nudged so the last beat ends exactly with the film
-        val step = beat / 4
+        val grid = Grid(mood.bpm, durationMs); val beats = grid.beats
+        val step = grid.step / RATE.toDouble(); val beat = step * 4
+        val energy = Levels(energyCurve, grid, 16); val joy = Levels(joyCurve, grid, 16)
         val bars = ceil(beats / 4.0).toInt()
-        val size = (seconds * RATE).toInt()
-        val kit = Kit(seed)
-        // no sound begins before its bar or rings longer than the window
         val hall = when (mood) { Mood.WIDE, Mood.DREAM -> 0.9f; Mood.HERO -> 0.65f; Mood.PIXEL, Mood.FUNK -> 0.2f; Mood.CLUB, Mood.CAMPFIRE -> 0.32f; else -> 0.45f }
-        val mix = Mixer(size, beat * 4 * 2.4 + 3, beat, if (mood in listOf(Mood.WIDE, Mood.DREAM, Mood.HERO)) 0.9 else 0.8, hall, if (mood == Mood.LOFI) Vinyl(seed) else null, energy)
-        val dry = mix.dry; val wet = mix.wet; val echo = mix.echo; val duck = mix.duck; val kicks = mix.kicks
+        val kit = Score(grid, seed, if (mood in listOf(Mood.WIDE, Mood.DREAM, Mood.HERO)) 0.9 else 0.8, hall, if (mood == Mood.WIDE || mood == Mood.DREAM) 1.0 else 1.25, mood == Mood.LOFI, energy)
+        val dry = Channel.DRY; val wet = Channel.WET; val echo = Channel.ECHO; val duck = Channel.DUCK; val kicks = kit.kicks
         val key = 48 + listOf(0, 2, 3, 5, 7, 9)[rnd.nextInt(6)] - (if (mood == Mood.WIDE || mood == Mood.HERO) 5 else 0)
         val variant = rnd.nextInt(3)
         val swing = swing(mood)
         val lead = leads(mood).let { it[Math.floorMod(seed - 1, it.size)] }
 
-        fun at(bar: Int, s: Int): Int = ((bar * 16 + s + (if (s % 2 == 1) swing else 0.0)) * step * RATE).toInt()
-        fun human() = if (mood == Mood.PIXEL) 0 else rnd.nextInt(0, RATE / 180)
-        fun energyAt(sample: Int) = energy.at(sample * 1000.0 / RATE)
+        fun at(bar: Int, s: Int): Int = grid.at(bar * 16 + s + (if (s % 2 == 1) swing else 0.0))
+        // each bar has its own chance, so that it doesn't depend on what was played before
+        var chance = rnd
+        fun human() = if (mood == Mood.PIXEL) 0 else chance.nextInt(0, RATE / 180)
+        fun energyAt(sample: Int) = energy.at(sample.toDouble() / grid.step)
         /** Gain of a layer that joins at energy [from] (and optionally leaves again above [to]). */
         fun layer(sample: Int, from: Double, to: Double = 9.0): Double {
             val e = energyAt(sample)
@@ -226,9 +179,10 @@ object Composer {
 
         for (bar in 0 until bars) {
             val end = bar == bars - 1
-            val mid = (bar + 0.5) * beat * 4000
+            val mid = (bar + 0.5) * 16
             val e = energy.at(mid)
-            val next = energy.at(mid + beat * 4000)
+            val next = energy.at(mid + 16)
+            chance = Random((seed * 7919 + mood.ordinal) * 31 + bar); kit.bar(bar, at(bar, 0))
             val m = mode(joy.at(mid))
             fun degree(d: Int) = key + 12 * Math.floorDiv(d, 7) + m.scale[Math.floorMod(d, 7)]
             val root = if (end) 0 else m.progressions[variant][bar % 4]
@@ -446,14 +400,12 @@ object Composer {
             }
             if (mood.ordinal > Mood.PIXEL.ordinal) melody { _, _, _, _ -> }
             if (lift && next > 0.55 && mood !in listOf(Mood.LOFI, Mood.CAFE, Mood.CAMPFIRE, Mood.DREAM)) kit.riser(wet, t0, barLen, 0.5 * (next - e))
-
-            // this bar is complete
-            mix.flush((if (end) size else at(bar + 1, 0).coerceAtMost(size)) - dry.start, sink)
         }
+        return kit
     }
 
     /** The tune on one of the instruments, about equally loud on each. */
-    internal fun sing(kit: Kit, echo: Bus, lead: Lead, t: Int, n: Int, len: Double, beat: Double, energy: Double, g: Double = 1.0) = when (lead) {
+    internal fun sing(kit: Score, echo: Channel, lead: Lead, t: Int, n: Int, len: Double, beat: Double, energy: Double, g: Double = 1.0) = when (lead) {
         Lead.PLUCK, Lead.OWN -> kit.pluck(echo, t, n, len, 0.2 * g, 0.1, 0.35)
         Lead.PIANO -> kit.piano(echo, t, n - 12, len * 1.3, 0.2 * g)
         Lead.KEYS -> kit.keys(echo, t, n - 12, len, 0.15 * g)
@@ -466,40 +418,5 @@ object Composer {
         Lead.STRINGS -> kit.strings(echo, t, n, len, 0.16 * g, 0.08)
         Lead.ORGAN -> kit.organ(echo, t, n - 12, len * 0.9, 0.1 * g)
         Lead.ACID -> kit.acid(echo, t, n - 24, minOf(len, beat) * 0.9, 0.17 * g, 900 + 3200 * energy)
-    }
-}
-
-/**
- * Four windows that move along the piece and what happens to them: [duck] breathes with the [kicks],
- * [echo] gets a ping-pong delay, and all but [dry] go into the hall. Only [seconds] are in memory.
- */
-internal class Mixer(size: Int, seconds: Double, private val beat: Double, room: Double, private val hall: Float, private val vinyl: Vinyl?, private val energy: Curve) {
-    private val window = (seconds * RATE).toInt()
-    val dry = Bus(window, size); val wet = Bus(window, size); val echo = Bus(window, size); val duck = Bus(window, size)
-    val kicks = ArrayList<Pair<Int, Double>>()
-    private val delay = Delay(beat / 4 * 3); private val hallL = Reverb(room, 0); private val hallR = Reverb(room, 23)
-    private val outL = FloatArray(window); private val outR = FloatArray(window); private var dynamics = 1f
-
-    /** Mixes the next [n] samples, to which nothing will be added any more, and moves on. */
-    fun flush(n: Int, sink: (FloatArray, FloatArray, Int) -> Unit) {
-        val from = dry.start
-        // sidechain: pads and bass breathe with the kick
-        if (kicks.isNotEmpty()) {
-            val g = FloatArray(n) { 1f }; val rel = (beat * 0.75 * RATE).toInt()
-            for ((k, v) in kicks) for (i in max(0, from - k) until minOf(rel, from + n - k)) g[k - from + i] = minOf(g[k - from + i], (1 - 0.75 * v * (1 - i.toDouble() / rel)).toFloat())
-            for (i in 0 until n) { duck.l[i] *= g[i]; duck.r[i] *= g[i] }
-            kicks.removeAll { it.first + rel <= from + n }
-        }
-        for (i in 0 until n) {
-            // energy also shapes dynamics, so the top of the curve still adds punch once everyone plays
-            if ((from + i) % 512 == 0) dynamics = (0.6 + 0.5 * energy.at((from + i) * 1000.0 / RATE)).toFloat()
-            delay.run(echo.l[i], echo.r[i])
-            val l = hallL.next(wet.l[i] + echo.l[i] + duck.l[i] * 0.4f); val r = hallR.next(wet.r[i] + echo.r[i] + duck.r[i] * 0.4f)
-            outL[i] = (dry.l[i] + duck.l[i] + wet.l[i] * 0.9f + echo.l[i] * 0.9f + delay.l * 0.7f + l * hall) * dynamics
-            outR[i] = (dry.r[i] + duck.r[i] + wet.r[i] * 0.9f + echo.r[i] * 0.9f + delay.r * 0.7f + r * hall) * dynamics
-            if (vinyl != null) { val v = vinyl.next(); outL[i] += v; outR[i] += v }
-        }
-        sink(outL, outR, n)
-        for (b in listOf(dry, wet, echo, duck)) b.advance(n)
     }
 }

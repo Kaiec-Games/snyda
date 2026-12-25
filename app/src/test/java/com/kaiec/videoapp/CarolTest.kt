@@ -35,6 +35,8 @@ class CarolTest : MusicChecks(carols) {
 
     /** Writes the carols to hoerproben, to be listened to. */
     @Test fun writeDemos() {
-        carols.parallelStream().forEach { m -> Composer.render(File("../hoerproben/lied-${m.name.lowercase()}.wav"), m, 45_000, 1, Curve(listOf(0L to 0.3f, 12_000L to 0.55f, 34_000L to 0.95f, 45_000L to 0.7f)), Curve.flat(0.7f)) }
+        val parts = tempDir()
+        carols.parallelStream().forEach { m -> Composer.render(File("../hoerproben/lied-${m.name.lowercase()}.wav"), m, 45_000, 1, Curve(listOf(0L to 0.3f, 12_000L to 0.55f, 34_000L to 0.95f, 45_000L to 0.7f)), Curve.flat(0.7f), parts) }
+        parts.deleteRecursively()
     }
 }

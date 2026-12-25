@@ -25,22 +25,21 @@ private fun sin(x: Double): Double {
     return SINE[i] + (SINE[i + 1] - SINE[i]) * p
 }
 
+private val TANH = FloatArray(4098) { tanh(it / 512.0).toFloat() }
+
+/** The same for the hyperbolic tangent, which Android takes a hundred times as long for as for a multiplication. */
+internal fun softClip(x: Float): Float {
+    val p = kotlin.math.abs(x) * 512; if (p >= 4096) return if (x > 0) 1f else -1f
+    val i = p.toInt(); val v = TANH[i] + (TANH[i + 1] - TANH[i]) * (p - i)
+    return if (x > 0) v else -v
+}
+
 fun hz(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
 
-/** Stereo buffer that instruments add into. It can be a window that moves through a longer piece ending at [end]. */
-class Bus(val size: Int, val end: Int = size) {
+/** Stereo buffer that instruments add into. */
+class Bus(val size: Int) {
     val l = FloatArray(size)
     val r = FloatArray(size)
-    /** Position of the first sample in the piece. */
-    var start = 0
-        private set
-
-    /** Moves the window on by [n] samples. */
-    fun advance(n: Int) {
-        for (a in listOf(l, r)) { a.copyInto(a, 0, n, size); a.fill(0f, size - n, size) }
-        start += n
-    }
-
     fun add(i: Int, v: Double, pan: Double = 0.0) {
         if (i !in 0 until size) return
         l[i] += (v * min(1.0, 1 - pan)).toFloat()
@@ -86,7 +85,7 @@ private fun adsr(t: Double, len: Double, a: Double, d: Double, s: Double, r: Dou
 }
 
 /** All instruments: start sample, note, length in seconds, gain. Purely synthetic, no samples. */
-private class Voices(seed: Int) {
+internal class Voices(seed: Int) {
     private val rnd = Random(seed)
 
     fun pad(b: Bus, at: Int, note: Int, len: Double, gain: Double, bright: Double = 1400.0) {
@@ -354,76 +353,6 @@ enum class Mallet(val seconds: Double, internal val partials: List<Partial>) {
     internal class Partial(val ratio: Double, val gain: Double, val decay: Double)
 }
 
-/**
- * What the composer plays on. Every distinct sound is synthesised once at gain 1 and then mixed in
- * wherever it is needed, because patterns repeat a lot. Noise drums rotate through a few takes so
- * that repeated hits don't sound like a machine gun.
- */
-class Kit(seed: Int) {
-    private val v = Voices(seed)
-    /** Least recently used first; long pieces need many different pads, so the oldest make room. */
-    private val takes = LinkedHashMap<String, Bus>(64, 0.75f, true)
-    private var held = 0
-    private var turn = 0
-
-    private inline fun play(b: Bus, at: Int, gain: Double, pan: Double, seconds: Double, key: String, make: (Bus) -> Unit) {
-        val s = takes[key] ?: Bus((seconds * RATE).toInt()).also(make).also {
-            takes[key] = it; held += it.size
-            val old = takes.values.iterator()
-            while (held > HOLD && takes.size > 1) { held -= old.next().size; old.remove() }
-        }
-        val gl = (gain * min(1.0, 1 - pan)).toFloat(); val gr = (gain * min(1.0, 1 + pan)).toFloat()
-        val o = at - b.start
-        for (i in max(0, -at) until min(s.size, b.end - at)) { b.l[o + i] += s.l[i] * gl; b.r[o + i] += s.r[i] * gr }
-    }
-    private companion object { const val HOLD = 90 * RATE }
-    private fun ms(x: Double) = (x * 1000).roundToInt()
-
-    fun pad(b: Bus, at: Int, note: Int, len: Double, gain: Double, bright: Double = 1400.0) {
-        val q = (bright / 100).roundToInt() * 100.0
-        play(b, at, gain, 0.0, len + 1.2, "pad $note ${ms(len)} $q") { v.pad(it, 0, note, len, 1.0, q) }
-    }
-    fun keys(b: Bus, at: Int, note: Int, len: Double, gain: Double, pan: Double = 0.0) =
-        play(b, at, gain, pan, len + 0.8, "keys $note ${ms(len)}") { v.keys(it, 0, note, len, 1.0) }
-    fun piano(b: Bus, at: Int, note: Int, len: Double, gain: Double, pan: Double = 0.0) =
-        play(b, at, gain, pan, len + 1.6, "piano $note ${ms(len)}") { v.piano(it, 0, note, len, 1.0) }
-    fun pluck(b: Bus, at: Int, note: Int, len: Double, gain: Double, pan: Double = 0.0, damp: Double = 0.5) =
-        play(b, at, gain, pan, len + 0.5, "pluck $note ${ms(len)} $damp") { v.pluck(it, 0, note, len, 1.0, 0.0, damp) }
-    fun bass(b: Bus, at: Int, note: Int, len: Double, gain: Double, cutoff: Double = 420.0) {
-        val q = (cutoff / 40).roundToInt() * 40.0
-        play(b, at, gain, 0.0, len + 0.12, "bass $note ${ms(len)} $q") { v.bass(it, 0, note, len, 1.0, q) }
-    }
-    fun chip(b: Bus, at: Int, note: Int, len: Double, gain: Double, duty: Double = 0.25, pan: Double = 0.0) =
-        play(b, at, gain, pan, len + 0.04, "chip $note ${ms(len)} $duty") { v.chip(it, 0, note, len, 1.0, duty) }
-    fun kick(b: Bus, at: Int, gain: Double, soft: Boolean = false) = play(b, at, gain, 0.0, 0.4, "kick $soft") { v.kick(it, 0, 1.0, soft) }
-    fun snare(b: Bus, at: Int, gain: Double, soft: Boolean = false) = play(b, at, gain, 0.0, 0.28, "snare $soft ${turn++ % 3}") { v.snare(it, 0, 1.0, soft) }
-    fun clap(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 0.25, "clap ${turn++ % 3}") { v.clap(it, 0, 1.0) }
-    fun hat(b: Bus, at: Int, gain: Double, open: Boolean = false, pan: Double = 0.15) =
-        play(b, at, gain, pan, if (open) 0.3 else 0.07, "hat $open ${turn++ % 5}") { v.hat(it, 0, 1.0, open, 0.0) }
-    fun tom(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 1.2, "tom ${turn++ % 2}") { v.tom(it, 0, 1.0) }
-    fun sleigh(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 0.45, "sleigh ${turn++ % 4}") { v.sleigh(it, 0, 1.0) }
-    fun mallet(b: Bus, at: Int, note: Int, gain: Double, kind: Mallet, pan: Double = 0.0) = play(b, at, gain, pan, kind.seconds, "$kind $note") { v.mallet(it, 0, note, 1.0, kind) }
-    fun flute(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 0.25, "flute $note ${ms(len)}") { v.flute(it, 0, note, len, 1.0) }
-    fun brass(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 0.5, "brass $note ${ms(len)}") { v.ensemble(it, 0, note, len, 1.0, 0.035, 3600.0, 0.07) }
-    fun strings(b: Bus, at: Int, note: Int, len: Double, gain: Double, attack: Double = 0.16) = play(b, at, gain, 0.0, len + 0.5, "strings $note ${ms(len)} $attack") { v.ensemble(it, 0, note, len, 1.0, attack, 2400.0, 0.16) }
-    fun stab(b: Bus, at: Int, note: Int, len: Double, gain: Double, bright: Double) {
-        val q = (bright / 300).roundToInt() * 300.0
-        play(b, at, gain, 0.0, len + 0.5, "stab $note ${ms(len)} $q") { v.ensemble(it, 0, note, len, 1.0, 0.004, q, 0.22) }
-    }
-    fun organ(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 0.06, "organ $note ${ms(len)}") { v.organ(it, 0, note, len, 1.0) }
-    fun choir(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 1.0, "choir $note ${ms(len)}") { v.choir(it, 0, note, len, 1.0) }
-    fun sub(b: Bus, at: Int, note: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len + 0.15, "sub $note ${ms(len)}") { v.sub(it, 0, note, len, 1.0) }
-    fun acid(b: Bus, at: Int, note: Int, len: Double, gain: Double, open: Double) {
-        val q = (open / 400).roundToInt() * 400.0
-        play(b, at, gain, 0.0, len + 0.05, "acid $note ${ms(len)} $q") { v.acid(it, 0, note, len, 1.0, q) }
-    }
-    fun shaker(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 0.1, "shaker ${turn++ % 4}") { v.shaker(it, 0, 1.0) }
-    fun conga(b: Bus, at: Int, gain: Double, high: Boolean) = play(b, at, gain, 0.0, 0.32, "conga $high ${turn++ % 2}") { v.conga(it, 0, 1.0, high) }
-    fun rim(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 0.08, "rim") { v.rim(it, 0, 1.0) }
-    fun ride(b: Bus, at: Int, gain: Double) = play(b, at, gain, 0.0, 0.9, "ride ${turn++ % 2}") { v.ride(it, 0, 1.0) }
-    fun riser(b: Bus, at: Int, len: Double, gain: Double) = play(b, at, gain, 0.0, len, "riser ${ms(len)}") { v.riser(it, 0, len, 1.0) }
-}
-
 /** Crackle of an old record. */
 class Vinyl(seed: Int) {
     private val rnd = Random(seed); private val f = Svf(); private var crack = 0.0
@@ -435,35 +364,45 @@ class Vinyl(seed: Int) {
     }
 }
 
-/** One side of a small Freeverb-style reverb. */
-class Reverb(private val room: Double, spread: Int) {
-    private class Line(size: Int) { val buf = DoubleArray(size); var i = 0; var damp = 0.0 }
+/** One side of a small Freeverb-style reverb. Works through a block line by line, which is five times as fast as sample by sample. */
+class Reverb(room: Double, spread: Int, block: Int) {
+    private class Line(size: Int) { val buf = FloatArray(size); var i = 0; var damp = 0f }
+    private val room = room.toFloat()
     private val combs = Array(6) { Line(intArrayOf(1116, 1188, 1277, 1356, 1422, 1491)[it] + spread) }
     private val alls = Array(3) { Line(intArrayOf(556, 441, 341)[it] + spread) }
-    fun next(v: Float): Float {
-        val x = v * 0.05; var s = 0.0
+    /** The hall alone, after [run]. */
+    val out = FloatArray(block)
+
+    /** Takes [n] samples from [x]. */
+    fun run(x: FloatArray, n: Int) {
+        val out = out; val room = room; out.fill(0f, 0, n)
         for (c in combs) {
-            val buf = c.buf; val i = c.i; val y = buf[i]; val d = y * 0.7 + c.damp * 0.3
-            c.damp = d; buf[i] = x + d * room
-            c.i = if (i + 1 == buf.size) 0 else i + 1; s += y
+            val buf = c.buf; var i = c.i; var damp = c.damp
+            for (k in 0 until n) {
+                val y = buf[i]; damp = y * 0.7f + damp * 0.3f; buf[i] = x[k] * 0.05f + damp * room
+                if (++i == buf.size) i = 0
+                out[k] += y
+            }
+            c.i = i; c.damp = damp
         }
         for (a in alls) {
-            val buf = a.buf; val i = a.i; val y = buf[i]; val o = y - s * 0.5
-            buf[i] = s + o * 0.5
-            a.i = if (i + 1 == buf.size) 0 else i + 1; s = o
+            val buf = a.buf; var i = a.i
+            for (k in 0 until n) { val y = buf[i]; val o = y - out[k] * 0.5f; buf[i] = out[k] + o * 0.5f; out[k] = o; if (++i == buf.size) i = 0 }
+            a.i = i
         }
-        return s.toFloat()
     }
 }
 
-/** Ping-pong delay; [l] and [r] hold the present echo. */
-class Delay(seconds: Double, private val feedback: Float = 0.38f) {
-    private val d = (seconds * RATE).toInt()
+/** Ping-pong delay: [l] and [r] hold the echoes, [d] samples late. */
+class Delay(private val d: Int, block: Int, private val feedback: Float = 0.38f) {
     private val a = FloatArray(d); private val b = FloatArray(d); private var i = 0
-    var l = 0f; var r = 0f
-    fun run(inL: Float, inR: Float) {
-        l = b[i] * feedback; r = a[i] * feedback
-        a[i] = inL + l; b[i] = inR + r
-        i = (i + 1) % d
+    val l = FloatArray(block); val r = FloatArray(block)
+    fun run(inL: FloatArray, inR: FloatArray, n: Int) {
+        val a = a; val b = b; val l = l; val r = r
+        for (k in 0 until n) {
+            val x = b[i] * feedback; val y = a[i] * feedback; l[k] = x; r[k] = y
+            a[i] = inL[k] + x; b[i] = inR[k] + y
+            if (++i == d) i = 0
+        }
     }
 }

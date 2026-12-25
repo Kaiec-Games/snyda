@@ -1,0 +1,3 @@
+# Compiled when the app is installed, not while it is used for the first time
+HSPLcom/kaiec/videoapp/**;->**(**)**
+Lcom/kaiec/videoapp/**;

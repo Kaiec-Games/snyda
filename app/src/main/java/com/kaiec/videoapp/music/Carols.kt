@@ -161,26 +161,26 @@ internal object Carols {
     private const val DRUM = 0.72
     private fun drum(song: Song) = if (song.meter == 4) listOf(0 to 1.0, 2 to 0.5) else listOf(0 to 1.0)
 
-    fun kicks(song: Song, beats: Int, durationMs: Long, energy: Curve): List<Pair<Long, Float>> {
-        val plan = Plan(song, beats); val beat = durationMs.toDouble() / beats
+    fun kicks(song: Song, bpm: Double, durationMs: Long, energyCurve: Curve): List<Pair<Long, Float>> {
+        val grid = Grid(bpm, durationMs); val plan = Plan(song, grid.beats); val energy = Levels(energyCurve, grid, plan.bar, plan.lead)
         return plan.chords.indices.flatMap { bar -> drum(song).map { (b, v) ->
-            val t = (plan.lead / 4 + bar * song.meter + b) * beat
-            t.toLong() to max(0.4 * v, Composer.edge(energy.at(t), DRUM) * v).toFloat()
+            val s = plan.lead + bar * plan.bar + b * 4.0
+            grid.ms(s).toLong() to max(0.4 * v, Composer.edge(energy.at(s), DRUM) * v).toFloat()
         } }.filter { it.first < durationMs }
     }
 
-    fun play(song: Song, beats: Int, durationMs: Long, seed: Int, energy: Curve, joy: Curve, sink: (FloatArray, FloatArray, Int) -> Unit) {
-        val rnd = Random(seed * 7919 + song.ordinal); val kit = Kit(seed); val plan = Plan(song, beats)
-        val seconds = durationMs / 1000.0; val size = (seconds * RATE).toInt()
-        val beat = seconds / beats; val step = beat / 4; val meter = song.meter
-        val mix = Mixer(size, beat * 10 + 3.5, beat, if (song.calm) 0.9 else 0.86, if (song.calm) 0.85f else 0.6f, null, energy)
-        val dry = mix.dry; val wet = mix.wet; val echo = mix.echo
+    fun write(song: Song, bpm: Double, durationMs: Long, seed: Int, energyCurve: Curve, joyCurve: Curve): Score {
+        val grid = Grid(bpm, durationMs); val beats = grid.beats; val plan = Plan(song, beats); val meter = song.meter
+        val step = grid.step / RATE.toDouble(); val beat = step * 4
+        val energy = Levels(energyCurve, grid, plan.bar, plan.lead); val joy = Levels(joyCurve, grid, plan.bar, plan.lead)
+        val kit = Score(grid, seed, if (song.calm) 0.9 else 0.86, if (song.calm) 0.85f else 0.6f, 1.0, false, energy)
+        val dry = Channel.DRY; val wet = Channel.WET; val echo = Channel.ECHO; var chance = Random(seed)
 
-        fun at(s: Double) = (s * step * RATE).toInt()
-        fun energyAt(t: Int) = energy.at(t * 1000.0 / RATE)
-        fun joyAt(t: Int) = joy.at(t * 1000.0 / RATE)
+        fun at(s: Double) = grid.at(s)
+        fun energyAt(t: Int) = energy.at(t.toDouble() / grid.step)
+        fun joyAt(t: Int) = joy.at(t.toDouble() / grid.step)
         fun layer(t: Int, from: Double) = Composer.edge(energyAt(t), from)
-        fun human() = rnd.nextInt(0, RATE / 160)
+        fun human() = chance.nextInt(0, RATE / 160)
         /** The chord tone at least a third below the tune. */
         fun below(n: Int, c: Chord) = (3..9).firstOrNull { k -> c.tones.any { Math.floorMod(it - (n - k), 12) == 0 } }?.let { n - it }
 
@@ -188,6 +188,8 @@ internal object Carols {
         for (bar in plan.chords.indices) {
             val end = bar == plan.chords.size - 1
             val s0 = plan.lead + bar * plan.bar; val t0 = at(s0.toDouble())
+            // counted from where the tune begins, so that a longer introduction only moves it
+            chance = Random((seed * 7919 + song.ordinal) * 31 + bar - plan.intro); kit.bar(bar - plan.intro, t0)
             val until = if (end) beats * 4 else s0 + plan.bar
             val chords = plan.chords[bar]; val span = (until - s0) / chords.size
             fun chordAt(s: Int) = chords[((s - s0).coerceAtLeast(0) / span).coerceAtMost(chords.size - 1)]
@@ -246,8 +248,7 @@ internal object Carols {
             for ((b, g) in drum(song)) { val t = at(s0 + b * 4.0); val v = layer(t, DRUM) * g; if (v > 0.02 && (!end || b == 0)) kit.tom(wet, t, 0.34 * v) }
             // a church bell where a line begins
             if (bar in plan.starts || end) { val v = layer(t0, 0.78); if (v > 0.02) kit.mallet(wet, t0, 60 + song.key, 0.09 * v, Mallet.BELL, -0.3) }
-
-            mix.flush((if (end) size else at(until.toDouble()).coerceAtMost(size)) - dry.start, sink)
         }
+        return kit
     }
 }
