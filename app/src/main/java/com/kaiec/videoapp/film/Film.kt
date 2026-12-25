@@ -9,6 +9,9 @@ import com.kaiec.videoapp.music.Mood
 import com.kaiec.videoapp.music.Sound
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /** How far a cut may move to find a pause between words. */
@@ -158,6 +161,9 @@ const val FASTEST = 16f
 const val BRIEF = 200L
 const val LONG = 600_000L
 
+/** How long a card lasts as long as nobody says otherwise. */
+const val PHOTO_MS = 3000L
+
 /**
  * One card of the storyboard. Everything that belongs to it (text, trim, sound) lives here, so it
  * moves along when the card moves. startMs..endMs is the used part of the source.
@@ -168,7 +174,7 @@ data class Scene(
     val uri: String? = null,
     val sourceMs: Long = 0,
     val startMs: Long = 0,
-    val endMs: Long = 3000,
+    val endMs: Long = PHOTO_MS,
     val layers: List<Layer> = emptyList(),
     val volume: Float = 1f,
     val hint: Hint? = null,
@@ -354,10 +360,13 @@ data class Film(
         return said.filter { it.from > ms }.map { c -> c.to..(said.find { it.from > c.from }?.from ?: durationMs) }.find { it.last - it.first >= need }
     }
 
-    /** Untouched cards follow an arc: quiet start, build-up, peak at three quarters, soft landing. */
+    /**
+     * Untouched cards follow an arc: quiet start, build-up, peak at three quarters, soft landing. It goes in steps, so
+     * that one more card doesn't change the music of all the others a little.
+     */
     fun energyOf(i: Int): Float = scenes[i].energy ?: run {
         val x = if (scenes.size < 2) 0.6f else i / (scenes.size - 1f)
-        if (x < 0.75f) 0.3f + 0.6f * (x / 0.75f) else 0.9f - 0.4f * ((x - 0.75f) / 0.25f)
+        (if (x < 0.75f) 0.3f + 0.6f * (x / 0.75f) else 0.9f - 0.4f * ((x - 0.75f) / 0.25f)).times(10).roundToInt() / 10f
     }
     fun joyOf(i: Int): Float = scenes[i].joy ?: 0.7f
 
@@ -471,14 +480,17 @@ data class Film(
     /**
      * Lets every cut fall on a beat of the chosen music. Works on running totals, so rounding
      * doesn't add up. Clips can't get longer than their source, so those are cut one beat shorter.
+     * Photos nobody has set a time for change in 1, 2, 4 or 8 beats, the faster the more energy the music has.
      */
     fun snappedToBeat(): Film {
         val beat = Composer.beatMs(mood ?: return this)
         var beats = 0L
-        return copy(scenes = scenes.map { s ->
-            if (s.kind == Kind.EMPTY || covers(s.id)) return@map s
+        return copy(scenes = scenes.mapIndexed { i, s ->
+            if (s.kind == Kind.EMPTY || covers(s.id)) return@mapIndexed s
             val from = (beats * beat).roundToLong()
-            var n = (s.durationMs / beat).roundToLong().coerceAtLeast(1)
+            // also those that were only rounded before
+            val free = s.kind == Kind.PHOTO && (s.durationMs == PHOTO_MS || abs(s.durationMs - (PHOTO_MS / beat).roundToLong() * beat) <= 1)
+            var n = if (free) (6000 * 2.0.pow(-2.7 * energyOf(i))).let { want -> listOf(1L, 2L, 4L, 8L).minBy { abs(ln(it * beat / want)) } } else (s.durationMs / beat).roundToLong().coerceAtLeast(1)
             fun len(k: Long) = ((beats + k) * beat).roundToLong() - from
             if (s.isClip) while (n > 1 && len(n) * s.speed > s.sourceMs) n--
             val len = len(n)

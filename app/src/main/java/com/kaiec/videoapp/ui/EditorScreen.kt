@@ -252,7 +252,7 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
             val before = (if (l == null) n.sound else k?.sound)?.takeIf { it.lead && !atEnd }?.ms ?: 0
             pv.show((at + if (k == null) 0 else if (atEnd) ((k.until ?: n.durationMs) - 1200).coerceAtLeast(0) else (k.at - 300).coerceAtLeast(0)).let { (it - before).coerceAtLeast(0) }, minOf(at + n.durationMs, f.durationMs) - 60)
         }
-        if (panel == Panel.MUSIC) { MusicBrowser(film, vm, onShow = {
+        if (panel == Panel.MUSIC) { MusicBrowser(film, vm, onSnapped = { n -> say(if (n == 0) c.getString(R.string.snapped_none) else c.resources.getQuantityString(R.plurals.snapped, n, n)) }, onShow = {
             // the beginning is often quiet, the middle tells more
             val f = vm.ui.value.film; if (f.durationMs > 0) pv.show(f.durationMs * 2 / 5, f.durationMs)
         }) { open(null) }; return@Column }

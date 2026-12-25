@@ -24,6 +24,19 @@ class FilmTest {
         }
     }
 
+    @Test fun photosFollowTheEnergyOfTheMusic() {
+        for (m in Mood.entries) {
+            val photos = List(20) { Scene(id = "p$it", kind = Kind.PHOTO, endMs = 3000, energy = if (it < 10) 0.1f else 1f) } + Scene(id = "own", kind = Kind.PHOTO, endMs = 7000)
+            val f = Film(mood = m, scenes = photos).snappedToBeat(); val b = Composer.beatMs(m)
+            assertTrue("$m", f.scenes[0].durationMs > 1.5 * f.scenes[15].durationMs)
+            assertTrue("$m", abs(f.scenes.last().durationMs - 7000) <= b / 2 + 1)
+            assertEquals("$m", f, f.snappedToBeat())
+            // films that were only rounded before
+            val rounded = (3000 / b).roundToLong() * b
+            assertEquals("$m", f.scenes[15].durationMs, Film(mood = m, scenes = photos.map { if (it.id == "own") it else it.copy(endMs = rounded.roundToLong()) }).snappedToBeat().scenes[15].durationMs)
+        }
+    }
+
     @Test fun emptyScenesTakeNoTime() {
         val f = Film(scenes = listOf(Scene(id = "a", kind = Kind.TITLE, endMs = 1000), Scene(kind = Kind.EMPTY), Scene(id = "b", kind = Kind.PHOTO, endMs = 2000)))
         assertEquals(3000, f.durationMs); assertEquals(1000, f.startOf("b")); assertEquals("b", f.sceneAt(1500)?.id)

@@ -33,6 +33,8 @@
     <string name="mood_pixel">Pixel</string>
     <string name="variation">Neue Variante</string>
     <string name="snap_beat">Auf den Takt schneiden</string>
+    <plurals name="snapped"><item quantity="one">Länge von %1$d Karte geändert.</item><item quantity="other">Länge von %1$d Karten geändert.</item></plurals>
+    <string name="snapped_none">Alle Schnitte liegen schon auf dem Takt.</string>
     <string name="clip_unplayable">Der Clip von Karte %1$d lässt sich auf diesem Telefon nicht abspielen. Die Vorschau zeigt stattdessen einen farbigen Hintergrund.</string>
     <string name="format">Format</string>
     <string name="hint_board">Karte antippen zum Bearbeiten · halten zum Verschieben</string>

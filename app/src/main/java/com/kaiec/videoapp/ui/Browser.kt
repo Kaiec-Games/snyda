@@ -290,12 +290,15 @@ private enum class MusicGroup(val label: Int, val moods: List<Mood>) {
 }
 
 @Composable
-internal fun MusicBrowser(film: Film, vm: EditorViewModel, onShow: () -> Unit, onBack: () -> Unit) {
+internal fun MusicBrowser(film: Film, vm: EditorViewModel, onSnapped: (Int) -> Unit, onShow: () -> Unit, onBack: () -> Unit) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(R.string.all) }
     val detail: (@Composable ColumnScope.() -> Unit)? = if (film.mood == null) null else ({
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             Tool(Icons.Rounded.Casino, stringResource(R.string.variation), tint = Skin.Cyan) { vm.commit { it.copy(seed = it.seed + 1) }; onShow() }
-            Tool(Icons.Rounded.MusicNote, stringResource(R.string.snap_beat), tint = Skin.Lime) { vm.commit { it.snappedToBeat() } }
+            Tool(Icons.Rounded.MusicNote, stringResource(R.string.snap_beat), tint = Skin.Lime) {
+                val new = film.snappedToBeat(); val n = film.scenes.zip(new.scenes).count { (a, b) -> a != b }
+                vm.commit { it.snappedToBeat() }; onSnapped(n); if (n > 0) onShow()
+            }
         }
         BrandSlider(film.musicVolume, 0f..1f, Icons.AutoMirrored.Rounded.VolumeUp, percent(film.musicVolume), vm::endGesture) { v -> vm.gesture { it.copy(musicVolume = v) } }
     })
