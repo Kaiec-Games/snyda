@@ -16,6 +16,9 @@ Snyda turns your clips, photos and stop-motion shots into short films. Instead o
 🎬 FILMS MADE OF CARDS
 Pick clips and photos or film right in the app. Trim to the exact frame, split, change the speed or simply type how long a shot should last. Lay pictures over a clip while its sound keeps running. Portrait, landscape or square.
 
+🪄 CUT AUTOMATICALLY
+Choose many clips and photos and a length. Snyda leaves out what is blurred, dark or shaky, finds the best parts and cuts to the beat. You decide what must be in it and can change every card afterwards.
+
 📸 STOP MOTION BUILT IN
 Shoot frame by frame, with the previous frame showing through. Focus and exposure stay fixed so nothing flickers. Give single frames their own time, insert, duplicate or delete them, and keep shooting later. The volume keys take a frame too.
 
@@ -49,6 +52,9 @@ Snyda macht aus deinen Clips, Fotos und Stop-Motion-Aufnahmen kurze Filme. Statt
 
 🎬 FILME AUS KARTEN
 Wähle Clips und Fotos aus oder filme direkt in der App. Kürze bildgenau, teile, ändere das Tempo oder gib einfach ein, wie lange eine Einstellung dauern soll. Lege Bilder über einen Clip, während sein Ton weiterläuft. Hochkant, quer oder quadratisch.
+
+🪄 AUTOMATISCH SCHNEIDEN
+Wähle viele Clips und Fotos und eine Länge. Snyda lässt weg, was unscharf, dunkel oder verwackelt ist, sucht die besten Stellen und schneidet auf den Takt. Du bestimmst, was auf jeden Fall dabei ist, und kannst danach jede Karte ändern.
 
 📸 STOP-MOTION EINGEBAUT
 Nimm Bild für Bild auf, das vorherige scheint durch. Schärfe und Belichtung bleiben fest, damit nichts flackert. Gib einzelnen Bildern eine eigene Zeit, füge welche ein, dupliziere oder lösche sie, und dreh später weiter. Auch die Lautstärketasten lösen aus.
