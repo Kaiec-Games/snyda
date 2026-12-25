@@ -136,6 +136,25 @@ object Pipeline {
         return Sound(film, music(c, film), film.musicVolume, voices, hits, Balance.room(cards, film.durationMs), known.mapValues { (u, p) -> ears.heard(u, p)?.gain ?: 1f }, unheard)
     }
 
+    private var sight: Eyes? = null
+    private fun eyes(c: Context) = synchronized(this) { sight ?: Eyes(File(c.noBackupFilesDir, "generated/seen")).also { sight = it } }
+
+    /** Looks at and listens to everything that was chosen, for [Auto]. What was seen before is there at once. [onSeen] counts. */
+    suspend fun see(c: Context, all: List<Medium>, onSeen: (Int) -> Unit): List<Seen> = coroutineScope {
+        val t = System.nanoTime(); val few = Dispatchers.IO.limitedParallelism(3); val done = java.util.concurrent.atomic.AtomicInteger()
+        all.map { m -> async(few) {
+            val go = currentCoroutineContext()::ensureActive; val ears = loudness(c)
+            // of very long clips only the beginning is listened to
+            val part = listOf(0L..minOf(m.ms, 120_000L))
+            if (m.ms > 0 && soundEnd(c, m.uri) > 0) ears.missing(m.uri, part).let { if (it.isNotEmpty()) ears.listen(c, m.uri, it, go) }
+            val v = if (m.ms == 0L) eyes(c).look(c, m, go) else decoders.withPermit { eyes(c).look(c, m, go) }
+            onSeen(done.incrementAndGet()); Seen(m, v.taken, v.ratio, v.glances, if (m.ms == 0L) ByteArray(0) else ears.levels(m.uri, m.ms))
+        } }.awaitAll().also {
+            trim(File(c.noBackupFilesDir, "generated/loud"), 4L shl 20); trim(File(c.noBackupFilesDir, "generated/seen"), 8L shl 20)
+            android.util.Log.i("VideoApp", "saw ${all.size} clips and photos in ${(System.nanoTime() - t) / 1_000_000} ms")
+        }
+    }
+
     /** Reading what is in a file takes a moment, so a big film asks for several at once. */
     private suspend fun readLengths(c: Context, film: Film) = coroutineScope {
         film.shown.mapNotNull { it.uri?.takeIf { u -> it.kind == Kind.VIDEO && !soundEnds.containsKey(u) } }.distinct().map { u -> async(Dispatchers.IO.limitedParallelism(4)) { soundEnd(c, u) } }.awaitAll()
@@ -400,6 +419,9 @@ object Pipeline {
         runCatching { c.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         if (typeOf(c, uri)?.startsWith("image/") == true) Medium(uri.toString(), 0) else durationOf(c, uri)?.let { Medium(uri.toString(), it) }
     }
+
+    /** Several at once, in the same order; what can't be read is left out. */
+    suspend fun probe(c: Context, uris: List<Uri>): List<Medium> = coroutineScope { val some = Dispatchers.IO.limitedParallelism(4); uris.map { u -> async(some) { probe(c, u) } }.awaitAll().filterNotNull() }
 
     suspend fun import(c: Context, uri: Uri, like: Scene? = null): Scene? = probe(c, uri)?.let { m -> (like ?: Scene(kind = Kind.EMPTY, endMs = if (m.ms > 0) m.ms else 3000)).with(m) }
 

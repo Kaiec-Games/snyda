@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
@@ -328,6 +330,7 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
             SheetRow(Icons.Rounded.PhotoLibrary, stringResource(R.string.add_clips)) { adding = false; pickMany.launch(media) }
             SheetRow(Icons.Rounded.Videocam, stringResource(R.string.cap_long)) { adding = false; shooting = arrayListOf(Target.NEW.name) }
             SheetRow(Icons.Rounded.Animation, stringResource(R.string.stop_motion)) { adding = false; camera = "" }
+            SpareRow(film.spare) { m -> adding = false; vm.takeSpare(m, null) }
             SheetRow(Icons.Rounded.Title, stringResource(R.string.add_title)) { adding = false; vm.insert(listOf(Scene(kind = Kind.TITLE, layers = listOf(Layer.title(titleText)), endMs = 2500))) }
         }
     }
@@ -336,6 +339,7 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
         ModalBottomSheet({ source = null }, containerColor = Skin.Surface2) {
             Column(Modifier.padding(18.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (what == Target.FILL && s?.kind == Kind.EMPTY) (s.ask ?: s.hint?.let { stringResource(it.res) })?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                if (what == Target.FILL) SpareRow(film.spare) { m -> source = null; vm.takeSpare(m, t[1]) }
                 SheetRow(Icons.Rounded.Videocam, stringResource(if (what == Target.PICTURE) R.string.cap_shoot else R.string.cap_long)) { source = null; shooting = t }
                 SheetRow(Icons.Rounded.PhotoLibrary, stringResource(R.string.cap_pick)) {
                     source = null
@@ -404,6 +408,16 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
         }
     }
     ui.export?.let { ExportDialog(it, film, film.scenes.size - film.shown.size, vm::closeExport) }
+}
+
+/** What was chosen for the film but isn't in it. */
+@Composable
+private fun SpareRow(spare: List<Medium>, onPick: (Medium) -> Unit) {
+    if (spare.isEmpty()) return
+    Text(stringResource(R.string.spare), color = Skin.Muted, style = MaterialTheme.typography.labelMedium)
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(spare.size, { spare[it].uri }) { i -> val name = stringResource(R.string.spare_n, i + 1); Thumb(remember(spare[i]) { Scene(kind = Kind.EMPTY).with(spare[i]) }, Aspect.TALL, Modifier.size(64.dp, 80.dp).clip(RoundedCornerShape(12.dp)).bouncyClick { onPick(spare[i]) }.semantics { contentDescription = name }) }
+    }
 }
 
 /** What a new picture is for: new cards, one card, a place inside a shape, or over a running clip. */

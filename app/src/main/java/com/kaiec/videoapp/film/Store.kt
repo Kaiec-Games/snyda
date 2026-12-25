@@ -86,7 +86,7 @@ open class Store(private val folder: String) {
      */
     fun clean(c: Context, film: Film) {
         val now = System.currentTimeMillis(); val used = film.files()
-        val media = all.value.flatMap { it.scenes }.mapNotNull { it.uri }.toSet()
+        val media = all.value.flatMap { f -> f.scenes.mapNotNull { it.uri } + f.spare.map { it.uri } }.toSet()
         disk.launch {
             val d = File(root, film.id)
             for (f in listOf("frames", "stickers", "voice").flatMap { File(d, it).listFiles().orEmpty().toList() } + d.listFiles().orEmpty().filter { it.name.startsWith("stop-") || it.name.startsWith("clip-") })
@@ -115,7 +115,7 @@ object MyTemplates : Store("templates") {
 
 // Internal rather than private so that tests can check that old files stay readable
 internal fun writeFilm(f: Film) = JSONObject().put("id", f.id).put("name", f.name).put("mood", f.mood?.name).put("seed", f.seed)
-    .put("aspect", f.aspect.name).put("updated", f.updated).put("musicVolume", f.musicVolume.toDouble()).put("balance", f.balance).put("speech", f.speech.json())
+    .put("aspect", f.aspect.name).put("updated", f.updated).put("musicVolume", f.musicVolume.toDouble()).put("balance", f.balance).put("spare", if (f.spare.isEmpty()) null else JSONArray(f.spare.map { JSONObject().put("uri", it.uri).put("ms", it.ms) })).put("speech", f.speech.json())
     .put("cues", JSONObject().also { o ->
         // what belonged to deleted cards and recordings is dropped here
         val alive = f.scenes.map { it.id } + (f.speech + f.scenes.flatMap { it.speech }).map { it.file }
@@ -176,7 +176,7 @@ private fun JSONObject.list(k: String) = optJSONArray(k)?.let { a -> List(a.leng
 internal fun readFilm(o: JSONObject) = Film(
     id = o.getString("id").safe(), mood = o.str("mood")?.let { Mood.valueOf(it) }, seed = o.getInt("seed"),
     aspect = Aspect.valueOf(o.getString("aspect")), updated = o.getLong("updated"),
-    name = o.str("name") ?: "", musicVolume = o.num("musicVolume") ?: 1f, speech = o.speech(),
+    name = o.str("name") ?: "", musicVolume = o.num("musicVolume") ?: 1f, speech = o.speech(), spare = o.list("spare").orEmpty().map { Medium(it.getString("uri"), it.getLong("ms")) },
     // up to prototype 4 only words were stored
     cues = o.optJSONObject("cues")?.each { a -> List(a.length()) { a.getJSONObject(it).let { q -> Cue(q.getString("id"), q.getLong("from"), q.getLong("to"), q.getJSONArray("words").words()) } } }
         ?: o.optJSONObject("words")?.each { Captions.group(it.words()) } ?: emptyMap(),

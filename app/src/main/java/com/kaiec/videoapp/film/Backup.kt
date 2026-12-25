@@ -68,7 +68,7 @@ internal object Archive {
                     // the card stays and says that its clip is missing
                     if (clip == null) { missing++; "clip-missing" } else "clip-${newId()}.${clip.second}".also { put(at + it, false, clip.first) }
                 }
-                val film = i.film.copy(scenes = i.film.scenes.map { s -> s.copy(uri = s.uri?.let { names[it] ?: it.substringAfterLast('/') }) })
+                val film = i.film.copy(spare = emptyList(), scenes = i.film.scenes.map { s -> s.copy(uri = s.uri?.let { names[it] ?: it.substringAfterLast('/') }) })
                 put(at + FILM, true, writeFilm(film).toString().byteInputStream())
             }
         }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Inventory2
@@ -46,7 +47,7 @@ import kotlinx.coroutines.launch
 enum class StartWith { CLIPS, STOP_MOTION }
 
 @Composable
-fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) -> Unit, onAi: () -> Unit, onShare: (String) -> Unit, onReceive: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit) {
+fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onAuto: (List<String>) -> Unit, onTemplate: (String) -> Unit, onAi: () -> Unit, onShare: (String) -> Unit, onReceive: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit) {
     val films by Films.all.collectAsStateWithLifecycle()
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -62,6 +63,7 @@ fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) 
             if (scenes.isNotEmpty()) onOpen(Film(scenes = scenes), null)
         }
     }
+    val pickAuto = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MOST_MEDIA)) { uris -> if (uris.isNotEmpty()) onAuto(uris.map { it.toString() }) }
     LazyColumn(
         Modifier.fillMaxSize().blobBackground().statusBarsPadding(),
         contentPadding = PaddingValues(18.dp, 14.dp, 18.dp, 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -82,12 +84,8 @@ fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) 
                 }
             }
         }
-        item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Skin.Surface3).bouncyClick { onOpen(Film(), StartWith.CLIPS) }.padding(horizontal = 16.dp, vertical = 13.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Videocam, null, Modifier.size(34.dp), tint = Skin.Lime)
-                Column { Text(stringResource(R.string.cap), style = MaterialTheme.typography.titleLarge); Text(stringResource(R.string.cap_sub), color = Skin.Muted, style = MaterialTheme.typography.bodySmall) }
-            }
-        }
+        item { StartRow(Icons.Rounded.AutoFixHigh, Skin.Yellow, stringResource(R.string.auto), stringResource(R.string.auto_sub)) { pickAuto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) } }
+        item { StartRow(Icons.Rounded.Videocam, Skin.Lime, stringResource(R.string.cap), stringResource(R.string.cap_sub)) { onOpen(Film(), StartWith.CLIPS) } }
         item {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.templates), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -165,6 +163,13 @@ fun HomeScreen(onOpen: (Film, camera: StartWith?) -> Unit, onTemplate: (String) 
             dismissButton = { TextButton({ deletingTemplate = null }) { Text(stringResource(R.string.cancel)) } })
     }
 }
+
+@Composable
+private fun StartRow(icon: ImageVector, tint: Color, title: String, sub: String, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Skin.Surface3).bouncyClick(onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(34.dp), tint = tint)
+        Column { Text(title, style = MaterialTheme.typography.titleLarge); Text(sub, color = Skin.Muted, style = MaterialTheme.typography.bodySmall) }
+    }
 
 @Composable
 private fun StartCard(icon: ImageVector, title: String, sub: String, brush: Brush, modifier: Modifier, onClick: () -> Unit) {

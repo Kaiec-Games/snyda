@@ -110,6 +110,9 @@ class EditorViewModel(private val app: Application, id: String) : AndroidViewMod
         commit { f -> f.fill(s.slotId, m, picture) }
     }
 
+    /** Puts a clip that was left over on a card, whose own one is then left over, or on a new card. */
+    fun takeSpare(m: Medium, sceneId: String?) = commit { f -> f.take(m, sceneId, _ui.value.selected) }
+
     fun move(id: String, by: Int) = gesture { f ->
         val i = f.scenes.indexOfFirst { it.id == id }; val j = i + by
         if (i < 0 || j !in f.scenes.indices) f else f.copy(scenes = f.scenes.toMutableList().apply { add(j, removeAt(i)) })

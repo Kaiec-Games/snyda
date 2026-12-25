@@ -76,6 +76,8 @@ A carol is a `Mood` with a `Song`: tune and chords as text in C, only tunes in t
 
 **Pictures over a clip** (`Scene.over`, `Film.slots`). Such a card covers the start of the next one and takes no film time of its own.
 
+**Automatic cut** (`film/Auto.kt`, `ui/AutoScreen.kt`). Chooses from up to 100 clips and photos and returns an ordinary film whose cuts are on the beat; what is left over is in `Film.spare` and offered wherever a clip is chosen (`Film.take`). `Auto` and `Sight` are free of Android and tested. No model is involved: `Sight` measures sharpness, light, movement of the camera and similarity, `Eyes` decodes only the pictures that are stored whole and a few after each. What was seen (`Eyes`) and heard (`Loudness`) is kept in small files per clip; raise their `VERSION` when measuring changes. The result must be the same for the same seed, and marking one picture must not exchange the others (`kept`).
+
 **Stop motion** (`stopmotion/`). Pictures are rendered into a clip. Each `Frame` can have its own time, otherwise `fps` applies. Cuts fall between frames only (`Scene.edges`); shooting on continues with the frames left after the cut (`usedFrames`).
 
 **Camera** (`ui/CaptureScreen.kt`, `film/Gallery.kt`). One for all places. With `Shot`s it goes from place to place, shows wish and length and stops by itself. The app stays upright, a sensor notices phones held sideways. While filming, the preview must be 16:9 like the video, or both show different parts. Recordings go straight to `DCIM/Snyda` and the film points there; finished films go to `Movies/Snyda`. `Pipeline.madeNow` dates every export: Media3 would copy the date of the first clip, and galleries would sort the film in years ago.

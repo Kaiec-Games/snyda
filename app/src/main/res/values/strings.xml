@@ -2,6 +2,24 @@
     <string name="app_name">Snyda</string>
     <string name="from_clips">Pick clips</string>
     <string name="from_clips_sub">Videos and photos become cards</string>
+    <string name="auto">Auto cut</string>
+    <string name="auto_sub">Many clips and photos become a short film</string>
+    <string name="auto_looking">Looking at clips and photos: %1$d of %2$d</string>
+    <string name="auto_sec">%d s</string>
+    <string name="auto_min">%d min</string>
+    <string name="auto_own">Other</string>
+    <string name="auto_more">Add more</string>
+    <string name="auto_hint">Tap: always in the film. Tap again: never.</string>
+    <string name="auto_in">Always in the film</string>
+    <string name="auto_out">Never in the film</string>
+    <string name="auto_yes">In the film</string>
+    <string name="auto_no">Not in the film</string>
+    <string name="spare">Not used yet</string>
+    <string name="spare_n">Not used, number %d</string>
+    <plurals name="auto_used">
+        <item quantity="one">%1$d of %2$d in the film</item>
+        <item quantity="other">%1$d of %2$d in the film</item>
+    </plurals>
     <string name="stop_motion">Stop motion</string>
     <string name="stop_motion_sub">Shoot frame by frame</string>
     <string name="templates">Templates</string>

@@ -253,6 +253,8 @@ data class Film(
     val cues: Map<String, List<Cue>> = emptyMap(),
     /** Look and place of the captions; its text is unused. null = no captions. */
     val caption: Layer? = null,
+    /** Clips and photos that were chosen for this film but aren't in it, ready to be exchanged for others. */
+    val spare: List<Medium> = emptyList(),
     /** Only for templates. */
     val emoji: String? = null,
     /** Who made the template, and what others may do with it, in their own words. */
@@ -437,7 +439,7 @@ data class Film(
      * The same film as an empty form: clips become slots that keep length, look, texts and stickers.
      * What was filmed or spoken stays out.
      */
-    fun asTemplate(name: String) = copy(id = newId(), name = name, speech = emptyList(), cues = emptyMap(), scenes = scenes.map { s ->
+    fun asTemplate(name: String) = copy(id = newId(), name = name, speech = emptyList(), cues = emptyMap(), spare = emptyList(), scenes = scenes.map { s ->
         // a clip that was cut into several cards is asked for only once
         fun Layer.blank() = if (shape != null && image != null) copy(image = null, slot = slot ?: id) else this
         if (s.kind == Kind.TITLE || s.kind == Kind.EMPTY) s.copy(speech = emptyList(), layers = s.layers.map { it.blank() })

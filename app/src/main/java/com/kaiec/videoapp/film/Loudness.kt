@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.nio.ByteOrder
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -40,6 +41,9 @@ internal class Loudness(private val dir: File) {
         for (p in parts) for (s in p.first / Balance.STEP..p.last / Balance.STEP) m[(s / STEPS).toInt()]?.let { levels += it.levels[(s % STEPS).toInt()]; peaks += it.peaks[(s % STEPS).toInt()] }
         return Balance.judge(levels, peaks)
     }
+
+    /** The levels from the beginning of a clip on; silent where nothing is known. */
+    fun levels(uri: String, ms: Long): ByteArray { val m = of(uri); return ByteArray((ms / Balance.STEP).toInt() + 1) { m[it / STEPS]?.levels?.get(it % STEPS) ?: -127 } }
 
     /** [go] throws when nobody wants to know any more. */
     fun listen(c: Context, uri: String, pieces: List<Int>, go: () -> Unit) {
@@ -73,20 +77,27 @@ internal class Loudness(private val dir: File) {
             val info = MediaCodec.BufferInfo(); var all = false; var pcm = ShortArray(0); var idle = 0
             while (true) {
                 go()
-                if (!all) d.dequeueInputBuffer(0).let { b -> if (b >= 0) {
+                // whatever fits at once, waiting for each packet takes ten times as long
+                while (!all) {
+                    val b = d.dequeueInputBuffer(0); if (b < 0) break
                     val n = x.readSampleData(d.getInputBuffer(b)!!, 0)
                     if (n < 0 || x.sampleTime >= toUs) { d.queueInputBuffer(b, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); all = true } else { d.queueInputBuffer(b, 0, n, x.sampleTime, 0); x.advance() }
-                } }
-                val b = d.dequeueOutputBuffer(info, 5000)
-                if (b == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) d.outputFormat.let { channels = it.getInteger(MediaFormat.KEY_CHANNEL_COUNT); rate = it.getInteger(MediaFormat.KEY_SAMPLE_RATE) }
-                if (b < 0) { check(++idle < 1000) { "decoder stopped" }; continue }
-                idle = 0
-                if (info.size > 0) {
-                    val s = d.getOutputBuffer(b)!!.apply { position(info.offset); limit(info.offset + info.size) }.asShortBuffer(); val n = s.remaining()
-                    if (pcm.size < n) pcm = ShortArray(n); s.get(pcm, 0, n); meter.add(info.presentationTimeUs, pcm, n / channels, channels, rate)
                 }
-                d.releaseOutputBuffer(b, false)
-                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                var b = d.dequeueOutputBuffer(info, 5000)
+                if (b == MediaCodec.INFO_TRY_AGAIN_LATER) check(++idle < 1000) { "decoder stopped" }
+                while (b != MediaCodec.INFO_TRY_AGAIN_LATER) {
+                    idle = 0
+                    if (b == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) d.outputFormat.let { channels = it.getInteger(MediaFormat.KEY_CHANNEL_COUNT); rate = it.getInteger(MediaFormat.KEY_SAMPLE_RATE) }
+                    if (b >= 0) {
+                        if (info.size > 0) {
+                            val s = d.getOutputBuffer(b)!!.apply { position(info.offset); limit(info.offset + info.size) }.order(ByteOrder.nativeOrder()).asShortBuffer(); val n = s.remaining()
+                            if (pcm.size < n) pcm = ShortArray(n); s.get(pcm, 0, n); meter.add(info.presentationTimeUs, pcm, n / channels, channels, rate)
+                        }
+                        d.releaseOutputBuffer(b, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                    }
+                    b = d.dequeueOutputBuffer(info, 0)
+                }
             }
         } finally { codec?.release(); x.release() }
     }
