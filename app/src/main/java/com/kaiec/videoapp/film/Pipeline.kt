@@ -31,7 +31,6 @@ import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.Size
 import androidx.media3.container.Mp4LocationData
 import androidx.media3.container.Mp4TimestampData
-import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.RgbMatrix
 import androidx.media3.exoplayer.ExoPlaybackException
@@ -76,6 +75,8 @@ import kotlin.coroutines.resumeWithException
 class Live(@Volatile var film: Film, @Volatile var on: Boolean = true) {
     /** Where in the film playing was started last. */
     @Volatile var from = 0L
+    /** Counts the pictures: while they come, the preview is slow but not stuck. */
+    @Volatile var drawn = 0
     /** Clips this phone can't decode. The preview goes on without them. */
     private val broken = ConcurrentHashMap.newKeySet<String>()
     fun leaveOut(uri: String) { broken += uri }
@@ -210,7 +211,10 @@ object Pipeline {
                 ((x.sampleTime / 1000 - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs / 2)
             } finally { x.release() }
         }.getOrDefault(0)
-        return listOf(stereo(s.volume), Exactly(s.durationMs, atMs, late, ((minOf(s.endMs, soundEnd(c, s.uri!!)) - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs)) { live.from })
+        val end = ((minOf(s.endMs, soundEnd(c, s.uri!!)) - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs)
+        // changing the speed always holds back the last bit
+        val slack = if (s.speed == 1f) 50 else 50 + (60 / s.speed).toLong()
+        return listOf(stereo(s.volume), Exactly(s.durationMs, atMs, late, end, slack) { live.from })
     }
 
     /** Where the sound of a file ends in ms, 0 without any. */
@@ -323,10 +327,10 @@ object Pipeline {
         // one missing clip must not keep the whole film from playing
         val s = if (!live.plays(card.uri) || lost(c, card)) card.copy(kind = Kind.TITLE, uri = null, startMs = 0, endMs = card.durationMs) else card
         val fx = mutableListOf<Effect>()
-        // time-lapse would otherwise bring every picture of the source, hundreds in a second
-        if (s.isClip && s.speed > 1f) fx += FrameDropEffect.createDefaultFrameDropEffect(30f)
         fx += FramingEffect(live, s, w, h, Clock(shot.at, shot.at - slot.at, slot.scene.durationMs))
         if (s.look != Look.NONE) { val m = s.look.gl(s.lookAmount); fx += RgbMatrix { _, _ -> m } }
+        // time-lapse would otherwise bring every picture of the source, hundreds in a second. Last, when they are small already
+        if (s.isClip && s.speed > 1f) fx += Thin()
         val media = MediaItem.Builder()
         val loud = sound && s.kind == Kind.VIDEO && s.volume > 0 && audible(c, s)
         val b = if (s.isClip) clip(s).setRemoveAudio(!loud) else {

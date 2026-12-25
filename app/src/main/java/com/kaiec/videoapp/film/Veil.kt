@@ -30,7 +30,7 @@ class Veil(private val live: Live, private val w: Int, private val h: Int) : GlE
         override fun configure(inputWidth: Int, inputHeight: Int) = Size(inputWidth, inputHeight)
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) = try {
-            val film = live.film; val ms = presentationTimeUs / 1000
+            val film = live.film; val ms = presentationTimeUs / 1000; live.drawn++
             paint(film, ms)
             lens.draw(inputTexId, texture, film.look.gl(film.lookAmount), film.optics(film.sceneAt(ms), ms, still = !live.on), ms, w, h)
         } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e, presentationTimeUs) }

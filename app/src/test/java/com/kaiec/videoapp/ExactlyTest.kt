@@ -36,6 +36,12 @@ class ExactlyTest {
         assertEquals(200, put(200)); assertEquals(0, put(0)); assertEquals(190, put(190)); assertEquals(610, put(0)); assertEquals(0, put(0))
         e.queueEndOfStream(); assertTrue(e.isEnded)
     }
+    /** Changing the speed holds back the last bit until the player says that the clip has ended, which is too late. */
+    @Test fun aBitMissingAtTheVeryEndIsFilledUp() {
+        val e = Exactly(1000, 0, slack = 80).apply { configure(AudioFormat(1000, 1, 2)) }.start()
+        fun put(ms: Int): Int { val b = ByteBuffer.allocateDirect(ms * 2); e.queueInput(b); return e.getOutput().remaining() / 2 }
+        assertEquals(900, put(900)); assertEquals(0, put(0)); assertEquals(40, put(40)); assertEquals(60, put(0)); assertEquals(0, put(30))
+    }
     @Test fun lateSoundWaits() = assertEquals(Triple(40, 900, 60), make(1000, 5000).start(40).play(900))
     @Test fun afterAJumpOnlyTheRestIsPlayed() {
         assertEquals(Triple(0, 300, 100), make(1000, 5000, from = 5600).start(600).play(300))

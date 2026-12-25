@@ -98,21 +98,23 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
     val picture = kept[0]
     val stuck = remember { longArrayOf(-9999) }
     var retried by remember { mutableStateOf<Triple<Film, Float, List<Hit>>?>(null) }
+    val lastError = remember { longArrayOf(-99999) }
     LaunchedEffect(p.error) {
         if (p.error == null) return@LaunchedEffect
         val e = p.cause
         if (e != null) withContext(Dispatchers.IO) { Report.note(c, "error at ${p.pos} ms: ${generateSequence(e) { it.cause }.take(5).joinToString(" < ") { it.javaClass.simpleName + ((it as? PlaybackException)?.errorCodeName?.let { n -> " $n" } ?: "") }}; ${Pipeline.describe(c, film, p.pos)}") }
-        if (retried != picture) { retried = picture; delay(200); generation++ }
+        val now = android.os.SystemClock.elapsedRealtime(); val rare = now - lastError[0] > 15_000; lastError[0] = now
+        if (retried != picture || rare) { retried = picture; delay(200); generation++ }
         else if (e != null) Pipeline.culprit(c, film, live, p.pos, e)?.let { s -> live.leaveOut(s.uri!!); p.skipped = film.scenes.indexOfFirst { it.id == s.id } + 1; generation++ }
     }
     // Should the player get stuck for whatever reason, a new one goes on, and if that doesn't help either, with the next card
     LaunchedEffect(p) {
-        var at = -1L; var since = 0L
+        var at = -1L; var since = 0L; var drawn = 0
         while (true) {
             delay(500)
             val x = p.player; val state = x.playbackState; val now = x.currentPosition; val t = android.os.SystemClock.elapsedRealtime()
             val busy = x.playWhenReady && !p.loading && p.error == null && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
-            if (!busy || now != at) { at = now; since = t; continue }
+            if (!busy || now != at || live.drawn != drawn) { at = now; drawn = live.drawn; since = t; continue }
             if (t - since < if (state == Player.STATE_READY) 3000 else 8000) continue
             val f = live.film
             withContext(Dispatchers.IO) { Report.note(c, "stuck at $now ms, state $state; ${Pipeline.describe(c, f, now)}") }

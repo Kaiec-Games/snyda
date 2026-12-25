@@ -11,9 +11,10 @@ import java.nio.ByteBuffer
  * differ by a little, and the player doesn't make up for that: the sound is its clock, so when some is missing it
  * waits forever at a later change from video to photo. [late] is how much later than the picture the sound of the
  * first clip begins, [from] where in the film playing was started last. [end] is where in the card the sound of the
- * clip ends. The player only says so when the next card begins, but by then the silence has to be there.
+ * clip ends. The player only says so when the next card begins, but by then the silence has to be there. [slack] is by how much
+ * the sound may fall short of that.
  */
-internal class Exactly(private val ms: Long, private val at: Long = 0, private val late: Long = 0, private val end: Long = ms, private val from: () -> Long = { 0 }) : BaseAudioProcessor() {
+internal class Exactly(private val ms: Long, private val at: Long = 0, private val late: Long = 0, private val end: Long = ms, private val slack: Long = 50, private val from: () -> Long = { 0 }) : BaseAudioProcessor() {
     /** Bytes still to come, and how many of them are silence before the sound begins. */
     private var left = 0L; private var lead = 0L
     private var any = false; private var ended = false
@@ -27,7 +28,7 @@ internal class Exactly(private val ms: Long, private val at: Long = 0, private v
         // Where playing begins, the player itself knows from when on there is sound. Later cards simply follow
         // each other, so a sound that begins late needs silence first.
         if (from() - at in 0 until ms) { lead = 0; left = bytes(ms * 1000 - maxOf(offset, late * 1000)) } else { lead = bytes(offset); left = bytes(ms * 1000) }
-        rest = if (end < ms) bytes((ms - end + 50) * 1000) else 0
+        rest = bytes((ms - end + minOf(slack, end / 2)) * 1000)
         any = false; ended = false
     }
 
