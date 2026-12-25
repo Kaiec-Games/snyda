@@ -85,7 +85,9 @@ fun CaptureScreen(shots: List<Shot>, format: Aspect, chooseFormat: Boolean, onTa
     // a new film starts with the format chosen last
     var aspect by rememberSaveable { mutableStateOf(if (chooseFormat) c.kept("capture_format", Aspect.entries, format).value ?: format else format) }
     val ratio = (shot?.ratio ?: aspect.ratio).coerceIn(0.4f, 2.5f)
-    var filming by remember { c.kept("capture_video", true) }
+    // remembered for free takes only: a place in a film that waits for a clip starts with video
+    val mode = if (shots.isEmpty()) remember { c.kept("capture_video", true) } else rememberSaveable { mutableStateOf(true) }
+    var filming by mode
     val video = filming && shot?.still != true
     var front by remember { c.kept("capture_front", false) }
     /** Length in ms (0 = photo) and address of the takes: all of them without [shots], else the one being looked at. */
