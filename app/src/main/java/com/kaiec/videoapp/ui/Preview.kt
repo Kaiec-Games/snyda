@@ -16,7 +16,11 @@ import androidx.media3.exoplayer.image.BitmapFactoryImageDecoder
 import androidx.media3.transformer.CompositionPlayer
 import com.kaiec.videoapp.film.*
 import com.kaiec.videoapp.music.Hit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 
 /** Longest side of a photo in the preview. In full size each would take 50 MB. */
 private const val PHOTO = 1920
@@ -36,7 +40,11 @@ internal class FilmPlayer(val player: CompositionPlayer, start: Long, val live: 
     var steady = false
     /** Starts as soon as the next version of the film is ready. */
     var autoplay = false
-    fun seek(ms: Long) { pos = ms; if (player.playbackState != Player.STATE_IDLE) player.seekTo(ms) }
+    /** The reason for [error]. */
+    var cause: Throwable? = null
+    /** Number of the card whose clip can't be played on this phone; the preview goes on without it. */
+    var skipped by mutableIntStateOf(0)
+    fun seek(ms: Long) { pos = ms; live.from = ms; if (player.playbackState != Player.STATE_IDLE) player.seekTo(ms) }
     /** Many seeks in a row while a finger moves; [settle] ends it. */
     fun scrub(ms: Long) { player.setScrubbingModeEnabled(true); seek(ms.coerceAtLeast(0)) }
     fun settle() = player.setScrubbingModeEnabled(false)
@@ -71,10 +79,11 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
     live.film = film; if (cinema) live.on = true
     val p = remember(generation) {
         FilmPlayer(CompositionPlayer.Builder(c).setImageDecoderFactory(BitmapFactoryImageDecoder.Factory(c).setMaxOutputSize(PHOTO)).build(), last[0]?.pos ?: 0, live).also { p ->
+            last[0]?.let { p.autoplay = it.autoplay; p.skipped = it.skipped }
             last[0] = p
             p.player.addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
-                    android.util.Log.e("VideoApp", "preview", e); p.error = Pipeline.why(c, e); p.loading = false
+                    android.util.Log.e("VideoApp", "preview", e); p.cause = e; p.autoplay = p.autoplay || p.player.playWhenReady; p.error = Pipeline.why(c, e); p.loading = false
                 }
                 override fun onIsPlayingChanged(isPlaying: Boolean) { p.playing = isPlaying }
                 override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) p.loading = false }
@@ -87,8 +96,32 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
     val kept = remember { arrayOfNulls<Triple<Film, Float, List<Hit>>>(1) }
     if (!hold || kept[0] == null) kept[0] = Triple(film.copy(updated = 0, name = "", cues = emptyMap(), caption = null, look = Look.NONE, lookAmount = 1f, fx = emptyList(), sound = null, scenes = film.shown.map { it.copy(layers = emptyList(), ask = null, fx = emptyList(), sound = null) }), scale, hits)
     val picture = kept[0]
+    val stuck = remember { longArrayOf(-9999) }
     var retried by remember { mutableStateOf<Triple<Film, Float, List<Hit>>?>(null) }
-    LaunchedEffect(p.error) { if (p.error != null && retried != picture) { retried = picture; delay(200); generation++ } }
+    LaunchedEffect(p.error) {
+        if (p.error == null) return@LaunchedEffect
+        val e = p.cause
+        if (e != null) withContext(Dispatchers.IO) { Report.note(c, "error at ${p.pos} ms: ${generateSequence(e) { it.cause }.take(5).joinToString(" < ") { it.javaClass.simpleName + ((it as? PlaybackException)?.errorCodeName?.let { n -> " $n" } ?: "") }}; ${Pipeline.describe(c, film, p.pos)}") }
+        if (retried != picture) { retried = picture; delay(200); generation++ }
+        else if (e != null) Pipeline.culprit(c, film, live, p.pos, e)?.let { s -> live.leaveOut(s.uri!!); p.skipped = film.scenes.indexOfFirst { it.id == s.id } + 1; generation++ }
+    }
+    // Should the player get stuck for whatever reason, a new one goes on, and if that doesn't help either, with the next card
+    LaunchedEffect(p) {
+        var at = -1L; var since = 0L
+        while (true) {
+            delay(500)
+            val x = p.player; val state = x.playbackState; val now = x.currentPosition; val t = android.os.SystemClock.elapsedRealtime()
+            val busy = x.playWhenReady && !p.loading && p.error == null && (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
+            if (!busy || now != at) { at = now; since = t; continue }
+            if (t - since < if (state == Player.STATE_READY) 3000 else 8000) continue
+            val f = live.film
+            withContext(Dispatchers.IO) { Report.note(c, "stuck at $now ms, state $state; ${Pipeline.describe(c, f, now)}") }
+            if (p.steady) { since = t; continue }
+            val again = abs(now - stuck[0]) < 1500; stuck[0] = now
+            val go = if (again) f.shots.map { it.at }.filter { it > now }.minOrNull() else now
+            p.autoplay = go != null; p.pos = go ?: 0; generation++; break
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { p.player.pause() }
     // Rebuild a moment after the last change, so dragging a slider stays smooth
     LaunchedEffect(p, picture) {
@@ -100,17 +133,20 @@ internal fun rememberPreview(film: Film, scale: Float, hold: Boolean, cinema: Bo
         /** [on]: goes on playing after that. */
         suspend fun build(on: Boolean) {
             p.loading = true
-            val comp = Pipeline.compose(c, film, scale, live, hits)
+            val t0 = System.nanoTime(); val comp = Pipeline.compose(c, film, scale, live, hits); val t1 = System.nanoTime()
             p.player.pause()
-            p.player.setComposition(comp, p.pos.coerceIn(0, (film.durationMs - 50).coerceAtLeast(0)))
+            val at = p.pos.coerceIn(0, (film.durationMs - 50).coerceAtLeast(0))
+            live.from = at; p.player.setComposition(comp, at)
             p.player.prepare()
             // there is no event when the player was ready before and still is
             do delay(60) while (p.error == null && p.player.playbackState == Player.STATE_BUFFERING)
             p.loading = false
+            android.util.Log.i("VideoApp", "preview: put together in ${(t1 - t0) / 1_000_000} ms, ready after ${(System.nanoTime() - t1) / 1_000_000} ms")
             if ((p.autoplay || on) && p.error == null) { p.autoplay = false; p.play() }
         }
         try {
-            val silent = !Pipeline.hasSound(c, film, hits)
+            // after a small change the music is there in a moment, and one new picture is better than two
+            val silent = !Pipeline.hasSound(c, film, hits) && withTimeoutOrNull(600) { Pipeline.makeSound(c, film, hits) } == null
             build(false)
             if (silent) {
                 p.mixing = true

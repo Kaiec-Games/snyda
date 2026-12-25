@@ -103,6 +103,8 @@ fun EditorScreen(vm: EditorViewModel, startWithCamera: StartWith?, onCameraStart
     fun say(text: String) { scope.launch { messages.currentSnackbarData?.dismiss(); messages.showSnackbar(text, duration = if (text.length > 60) SnackbarDuration.Long else SnackbarDuration.Short) } }
     fun say(text: Int) = say(c.getString(text))
 
+    LaunchedEffect(pv.skipped, cinema) { if (pv.skipped > 0 && !cinema) { say(c.getString(R.string.clip_unplayable, pv.skipped)); pv.skipped = 0 } }
+
     // ---- voice-over
     var recording by remember { mutableStateOf(false) }
     var level by remember { mutableFloatStateOf(0f) }

@@ -16,6 +16,7 @@ import java.util.Locale
  */
 object Report {
     private const val CRASH = "last-crash.txt"
+    private const val PREVIEW = "last-preview.txt"
     private fun time(ms: Long) = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(ms))
     private fun mb(bytes: Long) = "${bytes shr 20} MB"
 
@@ -29,6 +30,12 @@ object Report {
             }
             before?.uncaughtException(t, e)
         }
+    }
+
+    /** Trouble in the preview, the latest 20 times. */
+    fun note(c: Context, what: String) = runCatching {
+        val f = File(c.filesDir, PREVIEW)
+        f.writeText((f.takeIf { it.exists() }?.readLines().orEmpty().takeLast(19) + "${time(System.currentTimeMillis())}  ${BuildConfig.VERSION_CODE}  ${what.replace('\n', ' ')}").joinToString("\n"))
     }
 
     /** The messages are left out, apart from memory: they may name files. */
@@ -48,6 +55,7 @@ object Report {
             // where the app hung; other traces aren't text
             if (x.reason == ApplicationExitInfo.REASON_ANR) runCatching { x.traceInputStream?.bufferedReader()?.useLines { l -> l.dropWhile { !it.startsWith("\"main\"") }.takeWhile { it.isNotBlank() }.take(40).forEach { appendLine("    $it") } } }
         }
+        File(c.filesDir, PREVIEW).takeIf { it.exists() }?.let { appendLine("\nPreview"); appendLine(it.readText()) }
         File(c.filesDir, CRASH).takeIf { it.exists() }?.let { appendLine("\nLast crash"); appendLine(it.readText()) }
     }
 

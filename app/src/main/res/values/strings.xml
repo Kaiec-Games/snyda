@@ -33,6 +33,7 @@
     <string name="mood_pixel">Pixel</string>
     <string name="variation">New variation</string>
     <string name="snap_beat">Cut to the beat</string>
+    <string name="clip_unplayable">This phone can\'t play the clip of card %1$d. The preview shows a coloured background instead.</string>
     <string name="format">Format</string>
     <string name="hint_board">Tap a card to edit · hold to move</string>
     <string name="hint_fill">Tap an empty card to fill it</string>

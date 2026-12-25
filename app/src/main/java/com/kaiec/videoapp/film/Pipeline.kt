@@ -23,8 +23,8 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.audio.AudioProcessor
-import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SpeedProvider
@@ -34,6 +34,7 @@ import androidx.media3.container.Mp4TimestampData
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.RgbMatrix
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -51,6 +52,8 @@ import com.kaiec.videoapp.music.WavReader
 import com.kaiec.videoapp.music.WavWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
@@ -63,7 +66,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.nio.ByteBuffer
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
@@ -74,7 +76,14 @@ import kotlin.coroutines.resumeWithException
  * texts and effects change without building everything anew. Without [on] only the bare pictures are
  * shown: then the editor draws the rest itself, where it can be touched.
  */
-class Live(@Volatile var film: Film, @Volatile var on: Boolean = true)
+class Live(@Volatile var film: Film, @Volatile var on: Boolean = true) {
+    /** Where in the film playing was started last. */
+    @Volatile var from = 0L
+    /** Clips this phone can't decode. The preview goes on without them. */
+    private val broken = ConcurrentHashMap.newKeySet<String>()
+    fun leaveOut(uri: String) { broken += uri }
+    fun plays(uri: String?) = uri == null || uri !in broken
+}
 
 /** Turns a [Film] into a Media3 Composition. Preview and export both go through [compose]. */
 object Pipeline {
@@ -164,11 +173,13 @@ object Pipeline {
             val apart = film.slots.any { it.over }
             val picture = EditedMediaItemSequence.Builder(if (apart) setOf(C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO))
             val now = live ?: Live(film)
+            // reading what is in a file takes a moment, so a big film asks for several at once
+            film.shown.mapNotNull { it.uri?.takeIf { u -> it.kind == Kind.VIDEO && !soundEnds.containsKey(u) } }.distinct().map { u -> async(Dispatchers.IO.limitedParallelism(4)) { soundEnd(c, u) } }.awaitAll()
             for (s in film.shots) picture.addItem(item(c, film, now, s, w, h, sound = !apart))
             val sequences = mutableListOf(picture.build())
-            fun Scene.heard() = kind == Kind.VIDEO && volume > 0 && hasAudio(c, uri!!.toUri())
+            fun Scene.heard() = kind == Kind.VIDEO && volume > 0 && now.plays(uri) && audible(c, this)
             if (apart && film.base.any { it.scene.heard() }) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).apply {
-                for (b in film.base) if (b.scene.heard()) addItem(clipSound(c, b.scene, b.at)) else addGap(b.scene.durationMs * 1000)
+                for (b in film.base) if (b.scene.heard()) addItem(clipSound(c, now, b.scene, b.at)) else addGap(b.scene.durationMs * 1000)
             }.build()
             if (sound.file?.exists() == true) sequences += EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItem(
                 EditedMediaItem.Builder(MediaItem.fromUri(sound.file.toUri())).setDurationUs(film.durationMs * 1000)
@@ -187,24 +198,12 @@ object Pipeline {
         putChannelMixingMatrix(ChannelMixingMatrix(2, 2, floatArrayOf(gain, 0f, 0f, gain)))
     }
 
-    /** Lets only so much sound through. */
-    private class Exactly(val ms: Long) : BaseAudioProcessor() {
-        private var left = 0L
-        override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat) = inputAudioFormat
-        override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) { left = ms * inputAudioFormat.sampleRate / 1000 * inputAudioFormat.bytesPerFrame }
-        override fun queueInput(inputBuffer: ByteBuffer) {
-            val n = minOf(left, inputBuffer.remaining().toLong()).toInt(); val end = inputBuffer.limit()
-            if (n > 0) { inputBuffer.limit(inputBuffer.position() + n); replaceOutputBuffer(n).put(inputBuffer).flip(); left -= n }
-            inputBuffer.limit(end); inputBuffer.position(end)
-        }
-    }
-
     /**
      * The sound of a clip begins with the next whole packet, up to 23 ms late, and slow motion stretches that. At the
      * beginning of the film it would push back all sound that follows, so that clip gives up as much at its end.
      */
-    private fun heard(c: Context, s: Scene, atMs: Long): List<AudioProcessor> {
-        val late = if (atMs > 0 || s.speed >= 1f) 0 else runCatching {
+    private fun heard(c: Context, live: Live, s: Scene, atMs: Long): List<AudioProcessor> {
+        val late = if (atMs > 0) 0 else runCatching {
             val x = MediaExtractor()
             try {
                 x.setDataSource(c, s.uri!!.toUri(), null)
@@ -214,13 +213,54 @@ object Pipeline {
                 ((x.sampleTime / 1000 - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs / 2)
             } finally { x.release() }
         }.getOrDefault(0)
-        return listOfNotNull(stereo(s.volume), if (late > 0) Exactly(s.durationMs - late) else null)
+        return listOf(stereo(s.volume), Exactly(s.durationMs, atMs, late, ((minOf(s.endMs, soundEnd(c, s.uri!!)) - s.startMs) / s.speed).toLong().coerceIn(0, s.durationMs)) { live.from })
     }
 
-    private val audible = ConcurrentHashMap<Uri, Boolean>()
-    private fun hasAudio(c: Context, uri: Uri) = audible[uri] ?: runCatching {
-        MediaMetadataRetriever().use { it.setDataSource(c, uri); it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null }
-    }.onSuccess { audible[uri] = it }.getOrDefault(false)
+    /** Where the sound of a file ends in ms, 0 without any. */
+    private val soundEnds = ConcurrentHashMap<String, Long>()
+    private fun soundEnd(c: Context, uri: String) = soundEnds[uri] ?: runCatching {
+        val x = MediaExtractor()
+        try {
+            x.setDataSource(c, uri.toUri(), null)
+            val i = (0 until x.trackCount).firstOrNull { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/") }
+            if (i == null) 0L else {
+                val f = x.getTrackFormat(i); val long = if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else Long.MAX_VALUE / 2
+                // the length doesn't say when the sound begins, the last packet is certain
+                x.selectTrack(i); x.seekTo(long, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                var last = -1L; while (x.sampleTime >= 0) { last = x.sampleTime; x.advance() }
+                (if (last < 0) long else last + 21_000) / 1000
+            }
+        } finally { x.release() }
+    }.onSuccess { soundEnds[uri] = it }.getOrDefault(0)
+    private fun audible(c: Context, s: Scene) = s.startMs + 60 < soundEnd(c, s.uri!!)
+
+    private fun tracks(c: Context, uri: String): List<MediaFormat> {
+        val x = MediaExtractor()
+        try { x.setDataSource(c, uri.toUri(), null); return List(x.trackCount) { x.getTrackFormat(it) } } finally { x.release() }
+    }
+
+    /**
+     * The clip the preview failed at, if its decoder is to blame. The player prepares clips ahead of time, so it may
+     * be one of the next ones; what kind of picture it was looking for tells which.
+     */
+    suspend fun culprit(c: Context, film: Film, live: Live, atMs: Long, e: Throwable): Scene? = withContext(Dispatchers.IO) {
+        val x = generateSequence(e) { it.cause }.take(8).filterIsInstance<ExoPlaybackException>().firstOrNull() ?: return@withContext null
+        if (x.errorCode !in setOf(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED, PlaybackException.ERROR_CODE_DECODING_FAILED, PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED, PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES)) return@withContext null
+        val next = film.shots.filter { it.scene.isClip && live.plays(it.scene.uri) && it.at + it.scene.durationMs > atMs - 100 }.sortedBy { it.at }.take(4).map { it.scene }
+        val f = x.rendererFormat
+        next.find { s -> f != null && runCatching { tracks(c, s.uri!!) }.getOrDefault(emptyList()).any { t -> t.getString(MediaFormat.KEY_MIME) == f.sampleMimeType && (f.width <= 0 || t.getInteger(MediaFormat.KEY_WIDTH) == f.width && t.getInteger(MediaFormat.KEY_HEIGHT) == f.height) } }
+    }
+
+    /** What the card at [atMs] is made of, for the error report; nothing that says what can be seen in it. */
+    suspend fun describe(c: Context, film: Film, atMs: Long): String = withContext(Dispatchers.IO) {
+        film.shots.withIndex().filter { (_, s) -> s.at + s.scene.durationMs > atMs - 500 }.take(3).joinToString { (i, s) ->
+            val t = s.scene.uri?.takeIf { s.scene.isClip }?.let { runCatching { tracks(c, it) }.getOrNull() }.orEmpty().joinToString("; ") { f ->
+                listOf(MediaFormat.KEY_MIME, MediaFormat.KEY_WIDTH, MediaFormat.KEY_HEIGHT, MediaFormat.KEY_FRAME_RATE, MediaFormat.KEY_PROFILE, MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.KEY_SAMPLE_RATE, MediaFormat.KEY_CHANNEL_COUNT, MediaFormat.KEY_DURATION)
+                    .filter(f::containsKey).joinToString(" ") { k -> "$k ${if (k == MediaFormat.KEY_MIME) f.getString(k) else f.getNumber(k)}" }
+            }
+            "card ${i + 1} at ${s.at} ms ${s.scene.kind} ${s.scene.startMs}-${s.scene.endMs} of ${s.scene.sourceMs} x${s.scene.speed} [$t]"
+        }
+    }
 
     /** Clips from a backup are files, which the resolver doesn't know. */
     private fun typeOf(c: Context, uri: Uri) = c.contentResolver.getType(uri) ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment.orEmpty().substringAfterLast('.').lowercase())
@@ -246,7 +286,7 @@ object Pipeline {
         MediaItem.ClippingConfiguration.Builder().setStartPositionMs(s.startMs).setEndPositionMs(s.endMs).build()
     ).build()).setDurationUs(s.sourceMs * 1000).apply { if (s.speed != 1f) setSpeed(ConstantSpeed(s.speed)) }
 
-    private fun clipSound(c: Context, s: Scene, atMs: Long) = clip(s).setRemoveVideo(true).setEffects(Effects(heard(c, s, atMs), emptyList())).build()
+    private fun clipSound(c: Context, live: Live, s: Scene, atMs: Long) = clip(s).setRemoveVideo(true).setEffects(Effects(heard(c, live, s, atMs), emptyList())).build()
 
     /** Crop, turn, mirror and all movement in one go, sampled from the full source so zooming stays sharp. */
     private class FramingEffect(val live: Live, val s: Scene, val w: Int, val h: Int, val clock: Clock) : MatrixTransformation {
@@ -282,21 +322,22 @@ object Pipeline {
     private fun item(c: Context, film: Film, live: Live, shot: Film.Shot, w: Int, h: Int, sound: Boolean): EditedMediaItem {
         val card = shot.scene; val slot = film.slots.first { it.scene.id == card.id }
         // one missing clip must not keep the whole film from playing
-        val s = if (lost(c, card)) card.copy(kind = Kind.TITLE, uri = null, startMs = 0, endMs = card.durationMs) else card
+        val s = if (!live.plays(card.uri) || lost(c, card)) card.copy(kind = Kind.TITLE, uri = null, startMs = 0, endMs = card.durationMs) else card
         val fx = mutableListOf<Effect>()
         // time-lapse would otherwise bring every picture of the source, hundreds in a second
         if (s.isClip && s.speed > 1f) fx += FrameDropEffect.createDefaultFrameDropEffect(30f)
         fx += FramingEffect(live, s, w, h, Clock(shot.at, shot.at - slot.at, slot.scene.durationMs))
         if (s.look != Look.NONE) { val m = s.look.gl(s.lookAmount); fx += RgbMatrix { _, _ -> m } }
         val media = MediaItem.Builder()
-        val b = if (s.isClip) clip(s).setRemoveAudio(!sound || s.volume == 0f || s.kind == Kind.STOPMOTION) else {
+        val loud = sound && s.kind == Kind.VIDEO && s.volume > 0 && audible(c, s)
+        val b = if (s.isClip) clip(s).setRemoveAudio(!loud) else {
             val own = s.kind == Kind.TITLE || s.kind == Kind.EMPTY
             val uri = if (own) titleFile(c, s, w, h).toUri() else s.uri!!.toUri()
             media.setUri(uri).setImageDurationMs(s.durationMs)
                 .setMimeType(if (own) MimeTypes.IMAGE_PNG else typeOf(c, uri))
             EditedMediaItem.Builder(media.build()).setDurationUs(s.durationMs * 1000).setFrameRate(30)
         }
-        return b.setEffects(Effects(if (s.kind == Kind.VIDEO && sound) heard(c, s, shot.at) else emptyList(), fx)).build()
+        return b.setEffects(Effects(if (loud) heard(c, live, s, shot.at) else emptyList(), fx)).build()
     }
 
     /** Stands in for a clip that is still missing; movement can be seen on it. */
